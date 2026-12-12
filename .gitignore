@@ -14,3 +14,4 @@ infra/db/setup-local.sql
 # Next.js
 next-env.d.ts
 *.tsbuildinfo
+.staff-pins.local.json

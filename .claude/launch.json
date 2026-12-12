@@ -30,6 +30,16 @@
         "dev"
       ],
       "port": 3002
+    },
+    {
+      "name": "pos",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--filter",
+        "@mesaviva/pos",
+        "dev"
+      ],
+      "port": 3003
     }
   ]
 }

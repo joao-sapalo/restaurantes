@@ -394,3 +394,27 @@ Infra-estrutura (baixa por tenant no multi-tenant), produção 3D (por prato), s
 | Internet instável no restaurante | PWA offline-first + agente local |
 | Manter 9 temas | Núcleo headless + contrato de tema + testes visuais automáticos |
 | Fuga de dados entre restaurantes | RLS + testes automáticos de isolamento no CI |
+
+---
+
+## 12. Actualização (12/12/2026): as 9 versões são 9 marcas white-label
+
+Decisão: as "9 versões com designs diferentes" são **9 marcas para revenda** do mesmo software, e não 9 temas do menu do cliente (a secção 6.4 fica substituída por esta).
+
+### Hierarquia
+```
+Plataforma (nós)
+ └── Marca (9)          nome, logótipo, tokens visuais, domínio, site de vendas, planos/preços, e-mails, suporte
+      └── Restaurante   cliente da marca (tenant)
+           └── Loja     unidades
+```
+
+### Regras
+- Um só código e um só deploy. A marca é resolvida pelo domínio (`app.<marca>`, `menu.<marca>`) e carrega os seus **design tokens**: cores, tipografia, raio dos cantos e logótipo.
+- **Um design system** com componentes partilhados (POS, KDS, backoffice, menu). As marcas mudam os tokens, não os layouts dos ecrãs de gestão: assim a formação das equipas e a manutenção são uma só.
+- O site de vendas de cada marca pode ter um layout totalmente próprio.
+- Os antigos "temas" t01–t09 passam a "modelos de menu" que cada restaurante escolhe dentro da sua marca.
+- Por decidir: se cada marca é operada por nós ou por um revendedor. No segundo caso é preciso um portal do revendedor (restaurantes, faturação, comissões).
+
+### Proposta visual
+Canvas com o design system (marcas de exemplo Brasa, Maré e Noir) e o fluxo do POS (salão → pedido → pagamento): https://claude.ai/artifact/4oS84kq3XYguRsnBkTwzMP

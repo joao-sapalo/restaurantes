@@ -8,6 +8,7 @@ apps/
   api/          NestJS, Clean Architecture (ver modules/ordering como exemplo)
   menu/         Menu do cliente (PWA), carrega 1 dos 9 temas
   backoffice/   Gestão do restaurante
+  pos/          POS da sala: salão, pedidos, pagamentos (login por PIN)
   kds/          Ecrã da cozinha (offline-first)
   waiter/       App do empregado
 packages/
@@ -36,6 +37,7 @@ pnpm --filter @mesaviva/api db:seed      # 2 restaurantes de demonstração
 pnpm --filter @mesaviva/api dev     # API em http://localhost:3001
 pnpm --filter @mesaviva/menu dev    # Menu em http://localhost:3000
 pnpm --filter @mesaviva/kds dev     # Cozinha (KDS) em http://localhost:3002
+pnpm --filter @mesaviva/pos dev     # POS em http://localhost:3003
 pnpm --filter @mesaviva/api test    # unitários + teste de isolamento entre tenants
 ```
 
@@ -49,3 +51,17 @@ Na base só fica o hash SHA-256 do código.
 - Pedidos novos aparecem em tempo real (Server-Sent Events) com alerta sonoro.
 - Sem internet, o ecrã continua a funcionar: as alterações ficam numa fila e são enviadas quando a ligação volta.
 - Só o KDS (com código) pode mudar o estado dos pedidos: `PATCH /kitchen/orders/:id/status`.
+
+### POS (sala e caixa)
+Abra http://localhost:3003 e entre com o PIN de um membro da equipa.
+Os PINs de desenvolvimento são gerados pelo seed em `apps/api/.staff-pins.local.json` (fora do git); na base só fica o hash (scrypt).
+A API precisa de `JWT_SECRET` no `apps/api/.env` (ver `.env.example`).
+
+- **Salão**: planta por zona com o estado de cada mesa (livre, ocupada, conta pedida), tempo aberta e total. Actualiza em tempo real.
+- **Lançar pedido**: produtos por categoria, notas por item, envio para a cozinha; o estado de cada item (na cozinha, pronto, servido) chega em tempo real.
+- **Cobrar**: conta inteira ou dividida por pessoas, numerário (com troco), Multicaixa Express, TPA ou transferência, NIF opcional. A conta fecha quando fica paga.
+- O recibo fiscal certificado (AGT / SAF-T AO) ainda **não** está implementado.
+
+### Marcas white-label
+Cada restaurante pertence a uma marca (`brands`). Os tokens da marca (cores, tipografia, raio, logótipo) são aplicados a todo o software como variáveis CSS.
+No seed: `demo` usa a marca **Brasa** e `marisqueira` usa a **Noir** (escura). A **Maré** também existe, ainda sem restaurante associado.

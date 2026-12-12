@@ -1,0 +1,214 @@
+'use client';
+import { useParams, useRouter } from 'next/navigation';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { api, kz, since, type PaymentMethod, type TableDetail } from '../../../../lib/api';
+import { useNow, useSession } from '../../../../lib/session';
+import { Shell, Toast } from '../../../../components/Shell';
+import { Icon, type IconName } from '../../../../components/icons';
+
+const METHODS: Array<{ id: PaymentMethod; label: string; icon: IconName }> = [
+  { id: 'CASH', label: 'Numerário', icon: 'money' },
+  { id: 'MULTICAIXA_EXPRESS', label: 'Multicaixa Express', icon: 'mcx' },
+  { id: 'CARD_TPA', label: 'Cartão (TPA)', icon: 'card' },
+  { id: 'TRANSFER', label: 'Transferência', icon: 'transfer' },
+];
+const METHOD_LABEL = Object.fromEntries(METHODS.map((m) => [m.id, m.label])) as Record<string, string>;
+const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '000', '0', 'back'] as const;
+
+type Split = 'ALL' | 'PEOPLE';
+
+export default function PagamentoPage() {
+  const { id } = useParams<{ id: string }>();
+  const router = useRouter();
+  const { session, handleError } = useSession();
+  const now = useNow();
+  const [detail, setDetail] = useState<TableDetail | null>(null);
+  const [method, setMethod] = useState<PaymentMethod>('CASH');
+  const [split, setSplit] = useState<Split>('ALL');
+  const [parts, setParts] = useState(2);
+  /** Valor recebido em numerário, em Kz inteiros (como se digita). */
+  const [receivedKz, setReceivedKz] = useState('');
+  const [withNif, setWithNif] = useState(false);
+  const [nif, setNif] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      const d = await api.table(id);
+      setDetail(d);
+      if (d.tab) setParts(Math.max(2, d.tab.people));
+    } catch (e) {
+      setError(handleError(e) || null);
+    }
+  }, [id, handleError]);
+
+  useEffect(() => {
+    if (session) void load();
+  }, [session, load]);
+
+  const tab = detail?.tab;
+  const remaining = tab?.remaining ?? 0;
+  /**
+   * Valor deste pagamento (unidades mínimas). Na divisão, cada parte é o total ÷ pessoas
+   * (arredondado ao Kz para cima); a última paga o que faltar.
+   */
+  const total = tab?.total ?? 0;
+  const amount = useMemo(() => {
+    if (split === 'ALL') return remaining;
+    const perPart = Math.ceil(total / parts / 100) * 100;
+    return Math.min(perPart, remaining);
+  }, [split, parts, remaining, total]);
+  const received = method === 'CASH' ? (receivedKz ? Number(receivedKz) * 100 : amount) : amount;
+  const change = Math.max(0, received - amount);
+  const cashShort = method === 'CASH' && received < amount;
+  const nifInvalid = withNif && !/^[0-9A-Z]{9,14}$/.test(nif);
+
+  const quick = useMemo(() => {
+    const kzAmount = Math.ceil(amount / 100);
+    const steps = [1000, 5000, 10000, 20000, 50000];
+    const set = new Set<number>([kzAmount]);
+    for (const s of steps) set.add(Math.ceil(kzAmount / s) * s);
+    return [...set].sort((a, b) => a - b).slice(0, 4);
+  }, [amount]);
+
+  function press(k: (typeof KEYS)[number]) {
+    if (k === 'back') return setReceivedKz((v) => v.slice(0, -1));
+    setReceivedKz((v) => (v + k).replace(/^0+/, '').slice(0, 9));
+  }
+
+  async function confirm() {
+    if (!tab || amount <= 0) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await api.pay(tab.id, {
+        method, amount,
+        received: method === 'CASH' ? received : undefined,
+        customerNif: withNif ? nif : undefined,
+      });
+      setReceivedKz('');
+      if (r.closed) {
+        setToast(r.change > 0 ? `Conta fechada. Troco: ${kz(r.change)}` : 'Conta fechada.');
+        setTimeout(() => router.replace('/salao'), 1800);
+      } else {
+        setToast(`Pagamento registado${r.change > 0 ? ` · troco ${kz(r.change)}` : ''}. Falta ${kz(r.remaining)}.`);
+        setTimeout(() => setToast(null), 3000);
+        await load();
+      }
+    } catch (e) {
+      setError(handleError(e) || null);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Shell
+      active="salao"
+      back={`/mesa/${id}`}
+      title={detail ? `Cobrar · ${detail.table.label}` : 'Cobrar'}
+      subtitle={tab ? `${tab.people} pessoa(s) · aberta há ${since(tab.openedAt, now)}` : ''}
+    >
+      <section className="pay-main" aria-label="Resumo da conta">
+        {!tab && detail && <p className="empty">Esta mesa não tem nenhuma conta aberta.</p>}
+        {tab && (
+          <>
+            <div className="card">
+              <h2>Consumo</h2>
+              {tab.items.filter((i) => i.status !== 'CANCELLED').map((i) => (
+                <div key={i.id} className="row">
+                  <span>{i.quantity}× {i.name}</span>
+                  <span className="num">{kz(i.unitPrice * i.quantity)}</span>
+                </div>
+              ))}
+              <div className="row muted"><span>Inclui IVA (14%)</span><span className="num">{kz(Math.round(tab.total - tab.total / 1.14))}</span></div>
+              <div className="row total-row"><span>Total</span><strong className="num">{kz(tab.total)}</strong></div>
+              {tab.payments.map((p) => (
+                <div key={p.id} className="row muted">
+                  <span>Pago · {METHOD_LABEL[p.method] ?? p.method}</span>
+                  <span className="num">−{kz(p.amount)}</span>
+                </div>
+              ))}
+              {tab.paid > 0 && <div className="row total-row"><span>Em falta</span><strong className="num">{kz(remaining)}</strong></div>}
+            </div>
+
+            <div className="card">
+              <h2>Dividir a conta</h2>
+              <div className="segmented" role="radiogroup" aria-label="Divisão">
+                <button type="button" role="radio" className="segmented__btn" aria-checked={split === 'ALL'} onClick={() => setSplit('ALL')}>Pagar tudo</button>
+                <button type="button" role="radio" className="segmented__btn" aria-checked={split === 'PEOPLE'} onClick={() => setSplit('PEOPLE')}>Por pessoas</button>
+              </div>
+              {split === 'PEOPLE' && (
+                <div className="row">
+                  <div className="stepper">
+                    <button type="button" className="icon-btn" aria-label="Menos uma parte" onClick={() => setParts((p) => Math.max(2, p - 1))}>−</button>
+                    <strong className="num">{parts}</strong>
+                    <button type="button" className="icon-btn" aria-label="Mais uma parte" onClick={() => setParts((p) => Math.min(50, p + 1))}>+</button>
+                  </div>
+                  <span className="muted num">{kz(amount)} por pessoa</span>
+                </div>
+              )}
+            </div>
+          </>
+        )}
+      </section>
+
+      <aside className="pay-side" aria-label="Pagamento">
+        <div className="field">
+          Método de pagamento
+          <div className="choices" role="radiogroup" aria-label="Método de pagamento">
+            {METHODS.map((m) => (
+              <button key={m.id} type="button" role="radio" className="choice" aria-checked={method === m.id} onClick={() => setMethod(m.id)}>
+                <Icon name={m.icon} /> {m.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="display"><span className="muted">A pagar agora</span><strong className="num">{kz(amount)}</strong></div>
+
+        {method === 'CASH' && (
+          <>
+            <div className="display">
+              <span className="muted">Recebido</span>
+              <strong className="num" aria-live="polite">{kz(received)}</strong>
+            </div>
+            <div className="quick">
+              {quick.map((q) => (
+                <button key={q} type="button" className="num" onClick={() => setReceivedKz(String(q))}>{kz(q * 100)}</button>
+              ))}
+            </div>
+            <div className="keypad">
+              {KEYS.map((k) => (
+                <button key={k} type="button" onClick={() => press(k)} aria-label={k === 'back' ? 'Apagar' : k}>{k === 'back' ? '⌫' : k}</button>
+              ))}
+            </div>
+            <div className="row total-row">
+              <span>Troco</span>
+              <strong className="num">{cashShort ? '—' : kz(change)}</strong>
+            </div>
+          </>
+        )}
+
+        <label className="check">
+          <input type="checkbox" checked={withNif} onChange={(e) => setWithNif(e.target.checked)} />
+          Factura com NIF do cliente
+        </label>
+        {withNif && (
+          <input className="input" inputMode="numeric" placeholder="NIF" value={nif} onChange={(e) => setNif(e.target.value.toUpperCase().replace(/\s/g, ''))} aria-label="NIF do cliente" aria-invalid={nifInvalid} />
+        )}
+
+        {cashShort && <div className="alert" role="alert">O valor recebido não cobre o pagamento.</div>}
+        {error && <div className="alert alert--error" role="alert">{error}</div>}
+
+        <button type="button" className="btn btn--primary btn--lg btn--block" disabled={!tab || amount <= 0 || busy || cashShort || nifInvalid} onClick={confirm}>
+          {busy ? 'A registar…' : `Confirmar ${kz(amount)}`}
+        </button>
+        <p className="muted">O recibo fiscal certificado (AGT) ainda não está ligado: este ecrã regista o pagamento e fecha a conta.</p>
+      </aside>
+      <Toast message={toast} />
+    </Shell>
+  );
+}
