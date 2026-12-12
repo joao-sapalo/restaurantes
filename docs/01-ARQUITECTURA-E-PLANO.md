@@ -326,7 +326,7 @@ Infra-estrutura (baixa por tenant no multi-tenant), produção 3D (por prato), s
 | **Bridge** (schema por tenant) | Isolamento médio | Migrações N vezes, mais complexo | Não recomendado |
 | **Silo** (stack inteira por cliente) | Isolamento total, exigência contratual | Custo e operação elevados | Plano Dedicado |
 
-**Regra de ouro:** a mesma imagem Docker e o mesmo código servem os dois modelos. O silo é apenas **outra instância do mesmo Terraform** com variáveis diferentes (`tenant_mode=dedicated`). Nunca há um fork de código por cliente.
+**Regra de ouro:** o mesmo build e o mesmo código servem os dois modelos. O silo é apenas **outra instância do mesmo Terraform** com variáveis diferentes (`tenant_mode=dedicated`). Nunca há um fork de código por cliente.
 
 ### 9.1 Resolução do tenant
 - `*.mesaviva.app` com certificado wildcard: o subdomínio identifica o tenant.

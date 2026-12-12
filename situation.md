@@ -9,7 +9,7 @@ O produto é revendido como **9 marcas white-label**: o mesmo software, com 9 id
 
 | Pasta local | Repositório | Conteúdo |
 |---|---|---|
-| `restaurante/backend/` | https://github.com/joao-sapalo/restaurante-back | API NestJS, Prisma, migrações, seed, infra (Terraform, Docker) |
+| `restaurante/backend/` | https://github.com/joao-sapalo/restaurante-back | API NestJS, Prisma, migrações, seed, infra (Terraform, script da base) |
 | `restaurante/frontend/` | https://github.com/joao-sapalo/restaurantes | apps menu, POS, KDS, backoffice, empregado; pacotes partilhados; docs; este ficheiro |
 
 ---
@@ -44,7 +44,6 @@ O produto é revendido como **9 marcas white-label**: o mesmo software, com 9 id
 ### Separação frontend / backend (12/12/2026)
 - **Backend:** projecto independente, com:
   - `pnpm build` / `pnpm start` para produção;
-  - Dockerfile;
   - CI com Postgres real, que corre as migrações, o seed e o teste de isolamento RLS;
   - CORS configurável (`CORS_ORIGINS`, obrigatório em produção);
   - modelo do script da base (`infra/db/setup-local.example.sql`).
@@ -157,7 +156,7 @@ O produto é revendido como **9 marcas white-label**: o mesmo software, com 9 id
 11. **Infraestrutura:**
     - ficheiros na nuvem em vez do disco;
     - restaurante identificado pelo domínio;
-    - deploy: API em contentor (Dockerfile pronto), cada frontend como projecto separado.
+    - deploy: API num servidor Node (`pnpm build` + `pnpm start`, sem Docker), cada frontend como projecto separado.
 
 ---
 
