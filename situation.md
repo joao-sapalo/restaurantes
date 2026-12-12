@@ -14,7 +14,7 @@ O produto é revendido como **9 marcas white-label**: o mesmo software, com 9 id
 | API multi-tenant (NestJS + Prisma + PostgreSQL com RLS) | ✅ Feito, com commit |
 | Menu QR do cliente (versão inicial, com 3D) | ✅ Feito, com commit (vai ser redesenhado) |
 | Ecrã da cozinha (KDS), offline-first | ✅ Feito, com commit |
-| POS da sala: salão, pedidos, pagamentos, login por PIN | ✅ Feito, com commit `40a17be` |
+| POS da sala: salão, pedidos, pagamentos, login por PIN | ✅ Feito, com commit `cf45e41` |
 | Painel de gestão (dashboard) | 🟡 Programado, com commit; falta verificar como Gerente |
 | Cadastro de produtos (lista + ficha com fotos, vídeo e 3D) | 🟡 Programado, com commit; falta verificar como Gerente |
 | Novo menu do cliente | 🎨 Desenhado no canvas, à espera de aprovação |
@@ -26,14 +26,14 @@ O produto é revendido como **9 marcas white-label**: o mesmo software, com 9 id
 ## O que está feito
 
 ### Commits
-- `00718c4`: estrutura inicial, com a API multi-tenant, o menu QR com 3D e o ecrã da cozinha.
-- `40a17be`: POS da sala:
+- `164b4e2`: estrutura inicial, com a API multi-tenant, o menu QR com 3D e o ecrã da cozinha.
+- `cf45e41`: POS da sala:
   - contas de mesa;
   - login por PIN;
   - pagamentos (numerário, Multicaixa Express, cartão, transferência);
   - marcas white-label (Brasa, Maré, Noir).
 
-### Painel e cadastro de produtos (commit de 12/12/2026)
+### Painel e cadastro de produtos (commit `fd133e0`, 12/12/2026)
 **API**
 
 - **Novos campos dos pratos:**
@@ -151,4 +151,5 @@ O produto é revendido como **9 marcas white-label**: o mesmo software, com 9 id
   - `apps/api/.kitchen-codes.local.json`.
 - **Valores monetários:** em cêntimos de Kz, com IVA de 14% incluído no preço.
 - **Fuso horário:** Angola, UTC+1, sem hora de Verão.
-- **Commits:** só quando o utilizador pedir.
+- **Commits:** só quando o utilizador pedir, sempre em nome do joao-sapalo.
+- **Repositório:** https://github.com/joao-sapalo/restaurantes (branch `main`).
