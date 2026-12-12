@@ -8,13 +8,16 @@ const BrandContext = createContext<BrandState | null>(null);
 const VARS: Array<[keyof BrandTokens, string]> = [
   ['font', '--font'], ['primary', '--primary'], ['primaryText', '--primary-text'], ['onPrimary', '--on-primary'], ['bg', '--bg'],
   ['surface', '--surface'], ['floor', '--floor'], ['text', '--text'], ['muted', '--muted'], ['line', '--line'], ['soft', '--soft'],
-  ['rail', '--rail'], ['railText', '--rail-text'], ['radius', '--radius'],
+  ['rail', '--rail'], ['railText', '--rail-text'], ['radius', '--radius'], ['chart1', '--chart1'], ['chart2', '--chart2'],
 ];
 
 /** Aplica os tokens da marca white-label às variáveis CSS do design system. */
 function apply(tokens: BrandTokens) {
   const root = document.documentElement;
-  for (const [key, cssVar] of VARS) root.style.setProperty(cssVar, String(tokens[key]));
+  for (const [key, cssVar] of VARS) {
+    if (tokens[key] == null) root.style.removeProperty(cssVar);
+    else root.style.setProperty(cssVar, String(tokens[key]));
+  }
   root.dataset.dark = String(tokens.dark);
   if (tokens.fontUrl && !document.querySelector(`link[data-brand-font="${tokens.fontUrl}"]`)) {
     const link = document.createElement('link');

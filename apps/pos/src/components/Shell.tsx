@@ -3,23 +3,25 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { useBrand } from '../lib/brand';
 import { useSession } from '../lib/session';
+import { canManage } from '../lib/api';
 import { Icon, type IconName } from './icons';
 
 const KDS_URL = process.env.NEXT_PUBLIC_KDS_URL ?? 'http://localhost:3002';
 
-type NavItem = { label: string; icon: IconName; href?: string; external?: boolean; key: string };
+type NavItem = { label: string; icon: IconName; href?: string; external?: boolean; key: string; managers?: boolean };
 const NAV: NavItem[] = [
+  { key: 'painel', label: 'Painel', icon: 'dashboard', href: '/painel', managers: true },
   { key: 'salao', label: 'Salão', icon: 'floor', href: '/salao' },
   { key: 'pedidos', label: 'Pedidos', icon: 'orders' },
   { key: 'cozinha', label: 'Cozinha', icon: 'kitchen', href: KDS_URL, external: true },
   { key: 'caixa', label: 'Caixa', icon: 'cash' },
-  { key: 'produtos', label: 'Produtos', icon: 'products' },
+  { key: 'produtos', label: 'Produtos', icon: 'products', href: '/produtos', managers: true },
   { key: 'stock', label: 'Stock', icon: 'stock' },
   { key: 'relatorios', label: 'Relatórios', icon: 'reports' },
 ];
 
 /** Estrutura comum: barra lateral da marca + barra de topo + conteúdo. */
-export function Shell(props: { active: string; title: ReactNode; subtitle?: ReactNode; back?: string; actions?: ReactNode; children: ReactNode }) {
+export function Shell(props: { active: string; title: ReactNode; subtitle?: ReactNode; back?: string; backLabel?: string; actions?: ReactNode; children: ReactNode }) {
   const brand = useBrand();
   const { session, logout } = useSession();
   if (!session) return null;
@@ -30,7 +32,7 @@ export function Shell(props: { active: string; title: ReactNode; subtitle?: Reac
         <div className="rail__brand" title={brand.brandName}>
           <Icon d={brand.glyph} size={24} stroke={2} />
         </div>
-        {NAV.map((item) =>
+        {NAV.filter((item) => !item.managers || canManage(session.staff.role)).map((item) =>
           item.href ? (
             <Link key={item.key} href={item.href} className="rail__item" aria-current={props.active === item.key ? 'page' : undefined} target={item.external ? '_blank' : undefined}>
               <Icon name={item.icon} />
@@ -52,7 +54,7 @@ export function Shell(props: { active: string; title: ReactNode; subtitle?: Reac
       <div className="main">
         <header className="topbar">
           {props.back && (
-            <Link href={props.back} className="icon-btn" aria-label="Voltar">
+            <Link href={props.back} className="icon-btn" aria-label={props.backLabel ?? 'Voltar'}>
               <Icon name="back" />
             </Link>
           )}

@@ -15,3 +15,10 @@ infra/db/setup-local.sql
 next-env.d.ts
 *.tsbuildinfo
 .staff-pins.local.json
+
+# Média carregada em desenvolvimento
+apps/api/uploads/
+
+# Imagens das propostas visuais (geradas a partir do canvas)
+propostas-visuais/
+propostas-visuais.zip

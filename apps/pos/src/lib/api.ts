@@ -26,6 +26,36 @@ export interface Dish { id: string; name: string; price: number; currency: strin
 export interface Category { id: string; name: string; dishes: Dish[] }
 export type PaymentMethod = 'CASH' | 'MULTICAIXA_EXPRESS' | 'CARD_TPA' | 'TRANSFER';
 
+// ---------- gestão (dono e gerente) ----------
+export type Period = 'day' | 'week' | 'month';
+export interface Kpi { sales: number; orders: number; avgTicket: number; kitchenMinutes: number | null }
+export interface Dashboard {
+  period: Period; generatedAt: string;
+  labels: { current: string; previous: string; vs: string; chartTitle: string };
+  kpis: { current: Kpi; previous: Kpi; occupancy: { occupied: number; total: number } };
+  series: { labels: string[]; current: Array<number | null>; previous: number[]; unit: 'hour' | 'day' };
+  payments: Array<{ method: PaymentMethod; amount: number }>;
+  closedTabs: number;
+  top: Array<{ dishId: string; name: string; qty: number; amount: number }>;
+  alerts: Array<{ level: 'critical' | 'warning'; kind: string; title: string; detail: string; href: string }>;
+}
+export interface AdminCategory { id: string; name: string; count: number }
+export interface ProductRow {
+  id: string; name: string; code: string | null; categoryId: string; price: number; available: boolean; showInMenu: boolean; showInPos: boolean;
+  allergens: string[]; imageUrl: string | null; hasPhoto: boolean; hasVideo: boolean; has3d: boolean; optionGroups: number;
+}
+export interface OptionGroup { name: string; required: boolean; max: number; options: Array<{ label: string; price: number }> }
+export interface ProductInput {
+  name: string; description: string; categoryId: string; code: string; prepMinutes: number | null; price: number; vatRate: number;
+  allergens: string[]; optionGroups: OptionGroup[]; available: boolean; showInMenu: boolean; showInPos: boolean;
+}
+export interface ProductMedia { imageUrl: string | null; videoUrl: string | null; modelGlbUrl: string | null; modelUsdzUrl: string | null }
+export interface ProductDetail extends Omit<ProductInput, 'code'> { id: string; code: string | null; media: ProductMedia; updatedAt: string; updatedBy: string | null }
+export type MediaKind = 'photo' | 'video' | 'model';
+/** Alergénios que a API aceita (chaves em minúsculas, como chegam ao menu). */
+export const ALLERGENS = ['glúten', 'leite', 'ovo', 'amendoim', 'frutos de casca rija', 'peixe', 'marisco', 'soja', 'sésamo', 'mostarda', 'aipo', 'sulfitos'];
+export const canManage = (role?: Role) => role === 'OWNER' || role === 'MANAGER';
+
 export class SessionExpired extends Error {}
 export class ApiError extends Error {}
 
@@ -46,7 +76,9 @@ export function lastTenant(): string { return getSession()?.tenant ?? localStora
 async function call<T>(path: string, init: RequestInit & { tenant?: string; auth?: boolean } = {}): Promise<T> {
   const s = getSession();
   const tenant = init.tenant ?? s?.tenant ?? 'demo';
-  const headers: Record<string, string> = { 'content-type': 'application/json', 'x-tenant': tenant };
+  const headers: Record<string, string> = { 'x-tenant': tenant };
+  // Com FormData é o browser que define o Content-Type (multipart com boundary).
+  if (!(init.body instanceof FormData)) headers['content-type'] = 'application/json';
   if (init.auth !== false && s) headers.authorization = `Bearer ${s.token}`;
   const res = await fetch(`${API_URL}${path}`, { ...init, headers: { ...headers, ...(init.headers as Record<string, string>) } });
   if (res.status === 401 && init.auth !== false) {
@@ -75,6 +107,19 @@ export const api = {
   requestBill: (tabId: string) => call(`/pos/tabs/${tabId}/request-bill`, { method: 'POST' }),
   pay: (tabId: string, p: { method: PaymentMethod; amount: number; received?: number; customerNif?: string }) =>
     call<{ paymentId: string; change: number; remaining: number; closed: boolean }>(`/pos/tabs/${tabId}/payments`, { method: 'POST', body: JSON.stringify(p) }),
+  dashboard: (period: Period) => call<Dashboard>(`/admin/dashboard?period=${period}`),
+  products: () => call<{ categories: AdminCategory[]; products: ProductRow[] }>('/admin/products'),
+  product: (id: string) => call<ProductDetail>(`/admin/products/${id}`),
+  createProduct: (p: ProductInput) => call<{ id: string }>('/admin/products', { method: 'POST', body: JSON.stringify(p) }),
+  updateProduct: (id: string, p: ProductInput) => call<{ id: string }>(`/admin/products/${id}`, { method: 'PUT', body: JSON.stringify(p) }),
+  setAvailable: (id: string, available: boolean) => call(`/admin/products/${id}/availability`, { method: 'PATCH', body: JSON.stringify({ available }) }),
+  createCategory: (name: string) => call<AdminCategory>('/admin/categories', { method: 'POST', body: JSON.stringify({ name }) }),
+  uploadMedia: (id: string, kind: MediaKind, file: File) => {
+    const form = new FormData();
+    form.append('file', file);
+    return call<{ slot: keyof ProductMedia; url: string; size: number }>(`/admin/products/${id}/media/${kind}`, { method: 'POST', body: form });
+  },
+  removeMedia: (id: string, kind: MediaKind) => call(`/admin/products/${id}/media/${kind}`, { method: 'DELETE' }),
 };
 
 // ---------- tempo real ----------
@@ -139,4 +184,6 @@ export function since(iso: string, now = Date.now()): string {
 export interface BrandTokens {
   font: string; fontUrl?: string; primary: string; primaryText: string; onPrimary: string; bg: string; surface: string; floor: string;
   text: string; muted: string; line: string; soft: string; rail: string; railText: string; radius: string; dark: boolean; glyph: string;
+  /** Cores dos gráficos, validadas para daltonismo e contraste em cada marca */
+  chart1?: string; chart2?: string;
 }
