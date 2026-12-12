@@ -2,5 +2,11 @@
   "name": "@mesaviva/menu-core",
   "private": true,
   "main": "src/index.ts",
-  "peerDependencies": { "react": "^19.0.0" }
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "react": "^19.0.0"
+  }
 }

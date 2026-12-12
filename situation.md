@@ -5,6 +5,13 @@
 **MesaViva** (nome provisório) é um SaaS de gestão de pedidos para restaurantes. O cliente lê o QR da mesa e vê o menu com cada prato em realidade aumentada (o prato "em cima da mesa"), em vídeo ou em foto.
 O produto é revendido como **9 marcas white-label**: o mesmo software, com 9 identidades diferentes.
 
+**Repositórios** (separados em 12/12/2026 para deploy independente):
+
+| Pasta local | Repositório | Conteúdo |
+|---|---|---|
+| `restaurante/backend/` | https://github.com/joao-sapalo/restaurante-back | API NestJS, Prisma, migrações, seed, infra (Terraform, Docker) |
+| `restaurante/frontend/` | https://github.com/joao-sapalo/restaurantes | apps menu, POS, KDS, backoffice, empregado; pacotes partilhados; docs; este ficheiro |
+
 ---
 
 ## Estado num relance
@@ -19,19 +26,38 @@ O produto é revendido como **9 marcas white-label**: o mesmo software, com 9 id
 | Cadastro de produtos (lista + ficha com fotos, vídeo e 3D) | 🟡 Programado, com commit; falta verificar como Gerente |
 | Novo menu do cliente | 🎨 Desenhado no canvas, à espera de aprovação |
 | Propostas visuais das 9 marcas (imagens) | ✅ Pasta `propostas-visuais/` pronta |
+| Separação frontend / backend em 2 repositórios | ✅ Feito: builds, testes e arranque verificados |
 | Stock, facturação AGT, relatórios, app do empregado, portal do revendedor | ⏳ Por fazer |
 
 ---
 
 ## O que está feito
 
-### Commits
+### Commits (ids do repositório do frontend; o backend tem o mesmo histórico da API com outros ids)
 - `164b4e2`: estrutura inicial, com a API multi-tenant, o menu QR com 3D e o ecrã da cozinha.
 - `cf45e41`: POS da sala:
   - contas de mesa;
   - login por PIN;
   - pagamentos (numerário, Multicaixa Express, cartão, transferência);
   - marcas white-label (Brasa, Maré, Noir).
+
+### Separação frontend / backend (12/12/2026)
+- **Backend:** projecto independente, com:
+  - `pnpm build` / `pnpm start` para produção;
+  - Dockerfile;
+  - CI com Postgres real, que corre as migrações, o seed e o teste de isolamento RLS;
+  - CORS configurável (`CORS_ORIGINS`, obrigatório em produção);
+  - modelo do script da base (`infra/db/setup-local.example.sql`).
+- **Frontend:** monorepo só com as apps e os pacotes.
+  - A CI faz o build de produção das 3 apps.
+  - Cada app publica-se separadamente.
+- **Correcções que a instalação limpa revelou:**
+  - os pacotes partilhados não declaravam os tipos do React;
+  - o `<model-viewer>` estava declarado à maneira antiga, incompatível com o React 19.
+- **Verificado:**
+  - backend: tipos, build, 16 testes (incluindo o RLS) e a versão compilada a responder;
+  - frontend: build de produção das 3 apps;
+  - o POS a falar com a API a partir das pastas novas.
 
 ### Painel e cadastro de produtos (commit `fd133e0`, 12/12/2026)
 **API**
@@ -50,8 +76,8 @@ O produto é revendido como **9 marcas white-label**: o mesmo software, com 9 id
   - Criar, editar, disponibilidade e envio de fotos, vídeo e modelos 3D.
   - Os ficheiros são verificados pelo conteúdo real, não pela extensão.
 - **Permissões:** só Dono e Gerente acedem ao painel e aos produtos; os outros recebem 403.
-- **Ficheiros enviados:** ficam em `apps/api/uploads/`, que está fora do git.
-- **Dados de demonstração:** `pnpm --filter @mesaviva/api db:seed:history` cria 60 dias de histórico, só para o restaurante `demo`.
+- **Ficheiros enviados:** ficam em `backend/uploads/`, que está fora do git.
+- **Dados de demonstração:** `pnpm db:seed:history` (no backend) cria 60 dias de histórico, só para o restaurante `demo`.
 
 **POS**
 
@@ -116,7 +142,7 @@ O produto é revendido como **9 marcas white-label**: o mesmo software, com 9 id
 
 ## Próximos passos
 
-1. **Verificar o Painel, os Produtos e a Ficha** no browser com a conta de Gerente. O utilizador tem de entrar; o PIN está em `apps/api/.staff-pins.local.json`. Corrigir o que aparecer.
+1. **Verificar o Painel, os Produtos e a Ficha** no browser com a conta de Gerente. O utilizador tem de entrar; o PIN está em `backend/.staff-pins.local.json`. Corrigir o que aparecer.
 2. **Duas correcções pequenas:**
    - o servidor deve recusar pedidos de pratos escondidos do menu;
    - deve ser possível fechar uma conta vazia.
@@ -131,12 +157,12 @@ O produto é revendido como **9 marcas white-label**: o mesmo software, com 9 id
 11. **Infraestrutura:**
     - ficheiros na nuvem em vez do disco;
     - restaurante identificado pelo domínio;
-    - deploy.
+    - deploy: API em contentor (Dockerfile pronto), cada frontend como projecto separado.
 
 ---
 
 ## Notas práticas
-- **Arranque local:** ver o [README.md](README.md). Portas:
+- **Arranque local:** ver o README de cada repositório. Na pasta `restaurante/`, o `.claude/launch.json` arranca os 4 serviços. Portas:
 
   | Serviço | Porta |
   |---|---|
@@ -146,10 +172,11 @@ O produto é revendido como **9 marcas white-label**: o mesmo software, com 9 id
   | POS | 3003 |
 
 - **Credenciais de desenvolvimento** (nunca vão para o git):
-  - `apps/api/.env`;
-  - `apps/api/.staff-pins.local.json`;
-  - `apps/api/.kitchen-codes.local.json`.
+  - `backend/.env`;
+  - `backend/.staff-pins.local.json`;
+  - `backend/.kitchen-codes.local.json`;
+  - `backend/infra/db/setup-local.sql`.
 - **Valores monetários:** em cêntimos de Kz, com IVA de 14% incluído no preço.
 - **Fuso horário:** Angola, UTC+1, sem hora de Verão.
 - **Commits:** só quando o utilizador pedir, sempre em nome do joao-sapalo.
-- **Repositório:** https://github.com/joao-sapalo/restaurantes (branch `main`).
+- **Repositórios:** frontend https://github.com/joao-sapalo/restaurantes e backend https://github.com/joao-sapalo/restaurante-back (branch `main` em ambos).

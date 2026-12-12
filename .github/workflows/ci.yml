@@ -1,13 +1,19 @@
 name: CI
 on: [push, pull_request]
+
 jobs:
-  ci:
+  frontend:
     runs-on: ubuntu-latest
+    env:
+      # Só para o build: cada ambiente de deploy define o endereço real da API
+      NEXT_PUBLIC_API_URL: https://api.example.invalid
+      NEXT_PUBLIC_KDS_URL: https://kds.example.invalid
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
-      - run: pnpm lint && pnpm typecheck && pnpm test
-      # TODO: testes visuais + acessibilidade (axe) para os 9 temas; teste de isolamento entre tenants
+      # next build verifica os tipos e compila cada app (menu, POS, KDS)
+      - run: pnpm build
+      # TODO: testes visuais e de acessibilidade (axe) para as 9 marcas

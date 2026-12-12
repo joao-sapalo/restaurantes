@@ -2,23 +2,21 @@ node_modules
 dist
 .next
 .turbo
+coverage
+*.tsbuildinfo
+next-env.d.ts
+
+# Configuração local (nunca vai para o git)
 .env
 .env.*
 !.env.example
-coverage
-*.tfstate*
-.terraform
-infra/db/setup-local.sql
-.kitchen-codes.local.json
-
-# Next.js
-next-env.d.ts
-*.tsbuildinfo
-.staff-pins.local.json
-
-# Média carregada em desenvolvimento
-apps/api/uploads/
 
 # Imagens das propostas visuais (geradas a partir do canvas)
 propostas-visuais/
 propostas-visuais.zip
+
+# Editores e ferramentas locais
+.claude/
+.vscode/
+.idea/
+.DS_Store

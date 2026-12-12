@@ -260,7 +260,7 @@ Sugestão de identidade para os 9 temas:
 
 | Camada | Escolha | Alternativa |
 |---|---|---|
-| Monorepo | **pnpm + Turborepo** | Nx |
+| Repositórios | **2 repositórios**: [frontend](https://github.com/joao-sapalo/restaurantes) (monorepo pnpm + Turborepo com as apps e os pacotes partilhados) e [backend](https://github.com/joao-sapalo/restaurante-back) (API, base de dados, infra), com deploy independente | 1 monorepo (Nx) |
 | Frontend | **Next.js 15 (App Router) + React + TypeScript** | Remix |
 | Estilos | **Tailwind CSS + CSS variables** (tokens por tema) | Vanilla Extract |
 | Componentes base | **Radix UI** (acessível, sem estilo) | Ark UI |

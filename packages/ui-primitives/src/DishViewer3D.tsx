@@ -2,7 +2,8 @@
 import { useEffect } from 'react';
 import type { DishMedia } from '@mesaviva/menu-core';
 
-declare global {
+// React 19: os elementos personalizados declaram-se no JSX do módulo 'react'
+declare module 'react' {
   // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace JSX {
     interface IntrinsicElements {

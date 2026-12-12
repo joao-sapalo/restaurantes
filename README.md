@@ -1,67 +1,77 @@
-# MesaViva: menu QR com realidade aumentada
+# MesaViva: frontend
 
-Leia primeiro: [docs/01-ARQUITECTURA-E-PLANO.md](docs/01-ARQUITECTURA-E-PLANO.md)
+Menu QR com realidade aumentada, POS, ecrã da cozinha e gestão para restaurantes, revendido como **9 marcas white-label**.
+
+- **Backend (API, base de dados, infra):** https://github.com/joao-sapalo/restaurante-back
+- **Leia primeiro:** [docs/01-ARQUITECTURA-E-PLANO.md](docs/01-ARQUITECTURA-E-PLANO.md)
+- **Estado do projecto:** [situation.md](situation.md)
 
 ## Estrutura
+Monorepo pnpm + Turborepo. Cada app é publicada separadamente e fala com a API só por HTTP (`NEXT_PUBLIC_API_URL`).
 ```
 apps/
-  api/          NestJS, Clean Architecture (ver modules/ordering como exemplo)
-  menu/         Menu do cliente (PWA), carrega 1 dos 9 temas
-  backoffice/   Gestão do restaurante
-  pos/          POS da sala: salão, pedidos, pagamentos (login por PIN)
-  kds/          Ecrã da cozinha (offline-first)
-  waiter/       App do empregado
+  menu/         Menu do cliente (PWA), aberto pelo QR da mesa            porta 3000
+  kds/          Ecrã da cozinha, offline-first                           porta 3002
+  pos/          POS da sala: salão, pedidos, pagamentos, gestão (PIN)    porta 3003
+  backoffice/   Gestão do restaurante (por criar)
+  waiter/       App do empregado (por criar)
 packages/
-  menu-core/      Lógica headless partilhada (hooks, carrinho, tracking)
+  menu-core/      Lógica partilhada sem interface (hooks, carrinho, tracking)
   ui-primitives/  Componentes base + DishViewer3D (AR)
-  themes/         contract.ts + 9 temas (t01…t09)
-infra/terraform/  IaC: pool multi-tenant + silos dedicados
+  themes/         Contrato de temas + temas do menu
+docs/           Arquitectura, requisitos e plano de negócio
 ```
 
 ## Arranque local
-Requisitos: Node 22+, pnpm 9 (`npm i -g pnpm@9`) e PostgreSQL 16+ (local, ou `docker compose up -d`).
+Requisitos: Node 22+ e pnpm 9 (`corepack enable`). A API tem de estar a correr: veja o README do backend.
 
-### 1. Base de dados (uma vez)
-Crie os papéis e a base. Use `apps/api/.env.example` como modelo do `apps/api/.env`.
-- `mesaviva_owner`: dono da base, corre as migrações e o seed
-- `mesaviva_app`: usado pela API, **sem** SUPERUSER nem BYPASSRLS (é o que faz o RLS aplicar-se)
+**Pastas locais recomendadas** (os dois repositórios lado a lado):
+```
+restaurante/
+  backend/    git clone https://github.com/joao-sapalo/restaurante-back.git backend
+  frontend/   git clone https://github.com/joao-sapalo/restaurantes.git frontend
+```
 
+Em `frontend/`:
 ```
 pnpm install
-pnpm --filter @mesaviva/api db:migrate   # aplica schema + RLS
-pnpm --filter @mesaviva/api db:seed      # 2 restaurantes de demonstração
+pnpm --filter @mesaviva/menu dev    # http://localhost:3000
+pnpm --filter @mesaviva/kds dev     # http://localhost:3002
+pnpm --filter @mesaviva/pos dev     # http://localhost:3003
+pnpm build                          # build de produção de todas as apps (verifica os tipos)
 ```
 
-### 2. Correr
-```
-pnpm --filter @mesaviva/api dev     # API em http://localhost:3001
-pnpm --filter @mesaviva/menu dev    # Menu em http://localhost:3000
-pnpm --filter @mesaviva/kds dev     # Cozinha (KDS) em http://localhost:3002
-pnpm --filter @mesaviva/pos dev     # POS em http://localhost:3003
-pnpm --filter @mesaviva/api test    # unitários + teste de isolamento entre tenants
-```
+Cada app tem um `.env.example`. Sem `.env.local`, as apps usam a API em `http://localhost:3001`.
 
-Abra http://localhost:3000. Cada restaurante abre com o tema que escolheu. Os temas 1 (Clássico) e 2 (Minimal) estão implementados; os restantes 7 estão por desenhar.
+| Variável | Apps | Descrição |
+|---|---|---|
+| `NEXT_PUBLIC_API_URL` | menu, pos, kds | endereço público da API |
+| `NEXT_PUBLIC_KDS_URL` | pos | endereço do ecrã da cozinha (atalho no menu lateral) |
+
+## Deploy
+- **Projectos:** cada app é um projecto separado no alojamento (Vercel, Netlify ou contentor), com a pasta raiz `apps/<app>` e o comando `pnpm build`.
+- **Variáveis:** as `NEXT_PUBLIC_*` ficam embutidas no build, por isso cada ambiente (staging, produção) faz o seu próprio build.
+- **CORS:** o domínio de cada app tem de constar em `CORS_ORIGINS` no backend.
+- **CI** (`.github/workflows/ci.yml`): instala e faz o build de produção de todas as apps.
+
+## Apps
+
+### Menu do cliente
+Abre em `/t/[tableToken]`. Cada restaurante usa o tema que escolheu. Os temas 1 (Clássico) e 2 (Minimal) estão implementados; o novo menu está desenhado e por programar.
 
 ### Ecrã da cozinha (KDS)
-Abra http://localhost:3002 e emparelhe com o identificador do restaurante (ex.: `demo`) e o código da cozinha.
-Os códigos de desenvolvimento são gerados pelo seed em `apps/api/.kitchen-codes.local.json` (fora do git).
-Na base só fica o hash SHA-256 do código.
-
-- Pedidos novos aparecem em tempo real (Server-Sent Events) com alerta sonoro.
+Emparelha com o identificador do restaurante (ex.: `demo`) e o código da cozinha. Os códigos de desenvolvimento são gerados pelo seed do backend.
+- Pedidos novos aparecem em tempo real (Server-Sent Events), com alerta sonoro.
 - Sem internet, o ecrã continua a funcionar: as alterações ficam numa fila e são enviadas quando a ligação volta.
-- Só o KDS (com código) pode mudar o estado dos pedidos: `PATCH /kitchen/orders/:id/status`.
 
-### POS (sala e caixa)
-Abra http://localhost:3003 e entre com o PIN de um membro da equipa.
-Os PINs de desenvolvimento são gerados pelo seed em `apps/api/.staff-pins.local.json` (fora do git); na base só fica o hash (scrypt).
-A API precisa de `JWT_SECRET` no `apps/api/.env` (ver `.env.example`).
-
-- **Salão**: planta por zona com o estado de cada mesa (livre, ocupada, conta pedida), tempo aberta e total. Actualiza em tempo real.
-- **Lançar pedido**: produtos por categoria, notas por item, envio para a cozinha; o estado de cada item (na cozinha, pronto, servido) chega em tempo real.
-- **Cobrar**: conta inteira ou dividida por pessoas, numerário (com troco), Multicaixa Express, TPA ou transferência, NIF opcional. A conta fecha quando fica paga.
+### POS (sala, caixa e gestão)
+Entra-se com o PIN de um membro da equipa. Os PINs de desenvolvimento são gerados pelo seed do backend.
+- **Salão:** planta por zona com o estado de cada mesa (livre, ocupada, conta pedida), o tempo aberta e o total. Actualiza em tempo real.
+- **Lançar pedido:** produtos por categoria, notas por item e envio para a cozinha. O estado de cada item (na cozinha, pronto, servido) chega em tempo real.
+- **Cobrar:** conta inteira ou dividida por pessoas, em numerário (com troco), Multicaixa Express, TPA ou transferência, com NIF opcional. A conta fecha quando fica paga.
+- **Painel e Produtos** (só Dono e Gerente): indicadores do dia, da semana e do mês, e cadastro de produtos com fotos, vídeo e 3D.
 - O recibo fiscal certificado (AGT / SAF-T AO) ainda **não** está implementado.
 
 ### Marcas white-label
-Cada restaurante pertence a uma marca (`brands`). Os tokens da marca (cores, tipografia, raio, logótipo) são aplicados a todo o software como variáveis CSS.
-No seed: `demo` usa a marca **Brasa** e `marisqueira` usa a **Noir** (escura). A **Maré** também existe, ainda sem restaurante associado.
+Cada restaurante pertence a uma marca. Os tokens da marca (cores, tipografia, raio, logótipo) chegam da API e são aplicados como variáveis CSS.
+No seed, `demo` usa a marca **Brasa** e `marisqueira` usa a **Noir** (escura); a **Maré** também existe. As outras 6 marcas estão desenhadas, mas ainda não estão na base de dados.

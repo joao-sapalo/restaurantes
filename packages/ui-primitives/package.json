@@ -2,6 +2,15 @@
   "name": "@mesaviva/ui-primitives",
   "private": true,
   "main": "src/index.ts",
-  "dependencies": { "@google/model-viewer": "^4.0.0", "@mesaviva/menu-core": "workspace:*" },
-  "peerDependencies": { "react": "^19.0.0" }
+  "dependencies": {
+    "@google/model-viewer": "^4.0.0",
+    "@mesaviva/menu-core": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "react": "^19.0.0"
+  }
 }
