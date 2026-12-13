@@ -29,7 +29,8 @@ O produto é revendido como **9 marcas white-label**: o mesmo software, com 9 id
 | Portal do revendedor: criar e gerir restaurantes, contas, domínios | ✅ Com commit (`eb38141` backend · `d60295a` frontend) |
 | Definições do restaurante no POS: dados, horário, equipa e PINs, mesas e planta, QR | ✅ Com commit (`f0254e7` backend · `19e7d03` frontend) |
 | Definições completas: taxa de serviço, talão impresso, logótipo e aviso "fechado" no menu QR | ✅ Com commit (`15a6067` backend · "Talão impresso" no frontend) |
-| Stock, facturação AGT, relatórios, app do empregado | ⏳ Por fazer |
+| Stock: artigos, receitas, desconto automático, quebras e contagens | ✅ Com commit (`1eb3c36` backend · "Stock" no frontend) |
+| Facturação AGT, relatórios, app do empregado | ⏳ Por fazer |
 
 ---
 
@@ -59,6 +60,41 @@ O produto é revendido como **9 marcas white-label**: o mesmo software, com 9 id
   - backend: tipos, build, 16 testes (incluindo o RLS) e a versão compilada a responder;
   - frontend: build de produção das 3 apps;
   - o POS a falar com a API a partir das pastas novas.
+
+### Stock (13/12/2026, commit `1eb3c36` backend · "Stock" frontend)
+Feito como no desenho aprovado (canvas, 3 quadros "Stock").
+- **Artigos** (`/stock`):
+  - 4 indicadores: artigos, precisam de compra, valor em stock, quebras do mês.
+  - Filtros por categoria e "Precisam de compra".
+  - Tabela: em stock com barra, mínimo, "dá para ≈ N dias" (consumo médio de 14 dias), estado com ícone e texto, custo médio.
+  - Painel **Entrada**: mostra o preço da compra e o novo custo médio antes de gravar.
+  - Painel **Lista de compras**: até ao dobro do mínimo; imprimir e enviar por WhatsApp.
+  - Novo artigo, editar e arquivar. A unidade não muda depois de criado.
+  - Aviso no menu lateral com o número de artigos a comprar.
+- **Receitas** (`/stock/receitas`):
+  - Por dose de cada prato. Custo, preço sem IVA e margem calculados ao vivo; aviso abaixo de 60%.
+  - Mostra quantas doses o stock dá ou o ingrediente que falta.
+  - Duas regras: descontar quando o pedido vai para a cozinha; esgotar o prato no menu quando falta um ingrediente.
+- **Movimentos** (`/stock/movimentos`):
+  - Histórico por tipo e período, com quem e porquê. Nas vendas aparecem a mesa e os pratos.
+  - Painel **Quebra**: motivo, valor perdido; não deixa tirar mais do que há.
+  - Painel **Contagem física** por categoria: o contado passa a ser o stock e cada diferença fica registada.
+- **Desconto automático:**
+  - POS: quando o pedido é lançado. QR: quando o empregado confirma.
+  - Desconta uma só vez por pedido (marca `stock_deducted_at`).
+  - Cancelar depois da cozinha não devolve stock.
+  - O prato esgotado pelo stock fica indisponível no menu QR e no POS, e os pedidos são recusados. Volta sozinho com a entrada do ingrediente.
+- **Segurança:**
+  - Os movimentos só se lêem e acrescentam: a base recusa alterá-los ou apagá-los.
+  - Tudo com isolamento RLS por restaurante. Só o dono e o gerente vêem o stock.
+- **Verificado:**
+  - 46 testes do backend, 6 deles novos, das contas do stock.
+  - 38 verificações da API com um restaurante temporário.
+  - Capturas dos 3 ecrãs no Edge, sem erros na consola. O restaurante temporário foi apagado.
+- **Fica para depois:**
+  - as opções dos pratos (ex.: "com batata frita") ainda não descontam;
+  - a cozinha registar quebras (por agora só o dono e o gerente);
+  - o envio da lista por WhatsApp abre o WhatsApp com o texto, sem envio automático.
 
 ### Definições completas (13/12/2026, commit `15a6067` backend · "Talão impresso" frontend)
 - **Taxa de serviço:** nas Definições escolhe-se 0 (não usar), 5, 10 ou 15%. Na caixa, cada conta tem uma caixa "Taxa de serviço · só se o cliente aceitar".
@@ -228,7 +264,7 @@ Decisão (13/12/2026): fazer tudo **menos a facturação AGT**. Pagamento pelo T
 2. **Testar a AR num telemóvel real** (Android e iPhone).
 3. **Decidir os planos e o preço** e o que cada plano inclui; depois o sistema passa a aplicar os limites.
 4. ~~Completar as Definições~~ (feito). Falta confirmar com o contabilista se a taxa de serviço leva IVA.
-5. **Stock**, com alertas de mínimo.
+5. ~~Stock~~ (feito). Depois: descontar as opções dos pratos e deixar a cozinha registar quebras.
 6. **Relatórios.**
 7. **Novo ecrã da cozinha (KDS).**
 8. **App do empregado e reservas.**

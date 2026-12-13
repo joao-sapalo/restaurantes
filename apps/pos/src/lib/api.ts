@@ -126,6 +126,38 @@ async function call<T>(path: string, init: RequestInit & { tenant?: string; auth
   return body as T;
 }
 
+// ---------- stock (dono e gerente) ----------
+export type StockUnit = 'KG' | 'L' | 'UN';
+export type StockState = 'OK' | 'LOW' | 'OUT';
+export type StockMoveKind = 'IN' | 'SALE' | 'LOSS' | 'COUNT';
+/** Quantidades em unidades inteiras (kg, L, un); custos em cêntimos de Kz por unidade. */
+export interface StockItem {
+  id: string; name: string; category: string; unit: StockUnit; qty: number; minQty: number; avgCost: number; value: number;
+  state: StockState; days: number | null; toBuy: number;
+}
+export interface StockOverview {
+  items: StockItem[]; categories: string[];
+  kpis: { count: number; need: number; out: number; low: number; value: number; lossesMonth: number; lossesCount: number };
+  settings: { deduct: boolean; autoOff: boolean };
+}
+export interface StockMove { id: string; at: string; kind: StockMoveKind; item: string; unit: StockUnit; qty: number; value: number; who: string; why: string; paid: number | null; supplier: string | null }
+export interface RecipeDish {
+  id: string; name: string; category: string; price: number; vatRate: number; stockOut: boolean;
+  lines: Array<{ itemId: string; qty: number }>; cost: number; doses: number | null; short: string | null;
+}
+export interface RecipeItem { id: string; name: string; unit: StockUnit; qty: number; avgCost: number; category: string }
+export const LOSS_REASONS = ['Estragou', 'Caiu ou partiu', 'Passou o prazo', 'Refeição da equipa', 'Outro'] as const;
+export const UNIT_LABEL: Record<StockUnit, string> = { KG: 'kg', L: 'L', UN: 'un' };
+/** 6.4 → "6,4"; 0.35 → "0,35" (até 3 casas, sem zeros a mais). */
+export function qtyText(n: number): string {
+  return (Math.round(n * 1000) / 1000).toLocaleString('pt-PT', { maximumFractionDigits: 3 });
+}
+/** "0,35" ou "0.35" → 0.35; texto inválido → NaN. */
+export function parseQty(s: string): number {
+  const t = s.trim().replace(/\s/g, '').replace(',', '.');
+  return /^\d+(\.\d{1,3})?$/.test(t) ? Number(t) : NaN;
+}
+
 export const api = {
   tenant: (tenant: string) => call<{ slug: string; name: string; brand: { slug: string; name: string; tokens: BrandTokens } | null; logoUrl: string | null; orderingOpen: boolean; defaultPayment: PaymentMethod }>('/tenant', { tenant, auth: false }),
   login: (tenant: string, pin: string) =>
@@ -180,6 +212,24 @@ export const api = {
   updateTable: (id: string, t: TableInput) => call(`/admin/tables/${id}`, { method: 'PATCH', body: JSON.stringify(t) }),
   saveLayout: (tables: Array<{ id: string; x: number; y: number }>) => call('/admin/tables/layout', { method: 'PUT', body: JSON.stringify({ tables }) }),
   removeTable: (id: string) => call(`/admin/tables/${id}`, { method: 'DELETE' }),
+  stock: () => call<StockOverview>('/admin/stock/items'),
+  stockAlerts: () => call<{ need: number }>('/admin/stock/alerts'),
+  createStockItem: (b: { name: string; category: string; unit: StockUnit; minQty: number; qty: number; unitCost: number }) =>
+    call<{ id: string }>('/admin/stock/items', { method: 'POST', body: JSON.stringify(b) }),
+  editStockItem: (id: string, b: Partial<{ name: string; category: string; minQty: number; active: boolean }>) =>
+    call<{ ok: true }>(`/admin/stock/items/${id}`, { method: 'PATCH', body: JSON.stringify(b) }),
+  stockEntry: (id: string, b: { qty: number; paid: number; supplier?: string }) =>
+    call<{ qty: number; avgCost: number }>(`/admin/stock/items/${id}/entries`, { method: 'POST', body: JSON.stringify(b) }),
+  stockLoss: (id: string, b: { qty: number; reason: (typeof LOSS_REASONS)[number]; note?: string }) =>
+    call<{ qty: number; value: number }>(`/admin/stock/items/${id}/losses`, { method: 'POST', body: JSON.stringify(b) }),
+  stockCount: (lines: Array<{ itemId: string; counted: number }>) =>
+    call<{ changed: number; value: number }>('/admin/stock/counts', { method: 'POST', body: JSON.stringify({ lines }) }),
+  stockMoves: (days: number, kind?: StockMoveKind) =>
+    call<{ days: number; counts: Partial<Record<StockMoveKind, number>>; moves: StockMove[] }>(`/admin/stock/moves?days=${days}${kind ? `&kind=${kind}` : ''}`),
+  recipes: () => call<{ items: RecipeItem[]; dishes: RecipeDish[] }>('/admin/stock/recipes'),
+  saveRecipe: (dishId: string, lines: Array<{ itemId: string; qty: number }>) =>
+    call<{ ok: true }>(`/admin/stock/recipes/${dishId}`, { method: 'PUT', body: JSON.stringify({ lines }) }),
+  stockSettings: (b: { deduct: boolean; autoOff: boolean }) => call<{ deduct: boolean; autoOff: boolean }>('/admin/stock/settings', { method: 'PUT', body: JSON.stringify(b) }),
   rotateQr: (id: string) => call<{ id: string; token: string; url: string }>(`/admin/tables/${id}/rotate-qr`, { method: 'POST' }),
 };
 
