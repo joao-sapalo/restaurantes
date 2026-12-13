@@ -102,6 +102,16 @@ export default function PedidoPage() {
     }
   }
 
+  async function closeEmpty() {
+    if (!detail?.tab) return;
+    try {
+      await api.closeTab(detail.tab.id);
+      router.push('/salao');
+    } catch (e) {
+      setError(handleError(e) || null);
+    }
+  }
+
   const tab = detail?.tab;
   const readyOrders = [...new Set(tab?.items.filter((i) => i.status === 'READY').map((i) => i.orderId) ?? [])];
 
@@ -211,6 +221,9 @@ export default function PedidoPage() {
             tab.billRequestedAt
               ? <Link className="btn btn--lg btn--block" href={`/mesa/${id}/pagamento`}>Cobrar {kz(tab.remaining)}</Link>
               : <button type="button" className="btn btn--lg btn--block" onClick={requestBill} disabled={draft.length > 0}>Pedir conta</button>
+          )}
+          {tab && tab.total === 0 && !draft.length && (
+            <button type="button" className="btn btn--lg btn--block" onClick={closeEmpty}>Fechar mesa sem consumo</button>
           )}
         </div>
       </aside>

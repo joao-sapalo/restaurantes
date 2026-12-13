@@ -79,6 +79,18 @@ export default function SalaoPage() {
     }
   }
 
+  async function closeEmpty() {
+    if (!selected?.tab) return;
+    try {
+      await api.closeTab(selected.tab.id);
+      setToast(`${selected.label} fechada sem consumo.`);
+      setTimeout(() => setToast(null), 2500);
+      await load();
+    } catch (e) {
+      setError(handleError(e) || null);
+    }
+  }
+
   return (
     <Shell
       active="salao"
@@ -159,7 +171,9 @@ export default function SalaoPage() {
               {selected.tab ? (
                 <>
                   <Link className="btn btn--primary btn--lg btn--block" href={`/mesa/${selected.id}`}>Lançar pedido</Link>
-                  {selected.tab.total > 0 && <Link className="btn btn--lg btn--block" href={`/mesa/${selected.id}/pagamento`}>Cobrar {kz(selected.tab.total - selected.tab.paid)}</Link>}
+                  {selected.tab.total > 0
+                    ? <Link className="btn btn--lg btn--block" href={`/mesa/${selected.id}/pagamento`}>Cobrar {kz(selected.tab.total - selected.tab.paid)}</Link>
+                    : <button type="button" className="btn btn--lg btn--block" onClick={closeEmpty}>Fechar mesa sem consumo</button>}
                 </>
               ) : (
                 <>

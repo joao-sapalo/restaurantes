@@ -58,6 +58,15 @@ O produto é revendido como **9 marcas white-label**: o mesmo software, com 9 id
   - frontend: build de produção das 3 apps;
   - o POS a falar com a API a partir das pastas novas.
 
+### Duas correcções nas contas e nos pedidos (12/12/2026)
+- **Pratos escondidos:** o servidor recusa pedidos de pratos escondidos. Pelo QR, conta o "visível no menu"; pela caixa, o "visível no POS". Antes, um cliente podia pedir um prato escondido enviando o id directamente à API.
+- **Conta vazia:** uma mesa aberta sem consumo (por engano, ou com todos os pedidos cancelados) fecha-se sem pagamento.
+  - Novo endpoint `POST /pos/tabs/:id/close`.
+  - O servidor recusa se houver um pedido activo ou um pagamento; a verificação é feita dentro da transacção, com a conta bloqueada.
+  - Na caixa aparece o botão "Fechar mesa sem consumo" no salão e no ecrã da mesa.
+- **Testes:** 23 no total. Inclui um novo teste de integração contra a base real (`test/tabs-and-orders.int.spec.ts`), que cria e apaga uma mesa e um prato temporários.
+- **Falta:** ver o botão na caixa com login (precisa de PIN).
+
 ### Painel e cadastro de produtos (commit `fd133e0`, 12/12/2026)
 **API**
 
@@ -142,18 +151,15 @@ O produto é revendido como **9 marcas white-label**: o mesmo software, com 9 id
 ## Próximos passos
 
 1. **Verificar o Painel, os Produtos e a Ficha** no browser com a conta de Gerente. O utilizador tem de entrar; o PIN está em `backend/.staff-pins.local.json`. Corrigir o que aparecer.
-2. **Duas correcções pequenas:**
-   - o servidor deve recusar pedidos de pratos escondidos do menu;
-   - deve ser possível fechar uma conta vazia.
-3. **Novo menu do cliente:** aprovar o design e programá-lo.
-4. **Acrescentar as 6 marcas novas** ao seed e à base de dados.
-5. **Stock:** controlo de stock, com alertas de mínimo.
-6. **Facturação certificada AGT** (Angola).
-7. **Redesenhar o ecrã da cozinha (KDS).**
-8. **Relatórios.**
-9. **App do empregado e reservas.**
-10. **Portal do revendedor**, para gerir as marcas white-label.
-11. **Infraestrutura:**
+2. **Novo menu do cliente:** aprovar o design e programá-lo.
+3. **Acrescentar as 6 marcas novas** ao seed e à base de dados.
+4. **Stock:** controlo de stock, com alertas de mínimo.
+5. **Facturação certificada AGT** (Angola).
+6. **Redesenhar o ecrã da cozinha (KDS).**
+7. **Relatórios.**
+8. **App do empregado e reservas.**
+9. **Portal do revendedor**, para gerir as marcas white-label.
+10. **Infraestrutura:**
     - ficheiros na nuvem em vez do disco;
     - restaurante identificado pelo domínio;
     - deploy: API num servidor Node (`pnpm build` + `pnpm start`, sem Docker), cada frontend como projecto separado.

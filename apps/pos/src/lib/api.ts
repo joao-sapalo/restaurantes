@@ -105,6 +105,7 @@ export const api = {
     call<{ orderId: string; tabId: string }>(`/pos/tables/${id}/orders`, { method: 'POST', body: JSON.stringify({ items }) }),
   serve: (orderId: string) => call(`/pos/orders/${orderId}/status`, { method: 'PATCH', body: JSON.stringify({ status: 'SERVED' }) }),
   requestBill: (tabId: string) => call(`/pos/tabs/${tabId}/request-bill`, { method: 'POST' }),
+  closeTab: (tabId: string) => call<{ tabId: string; closed: boolean }>(`/pos/tabs/${tabId}/close`, { method: 'POST' }),
   pay: (tabId: string, p: { method: PaymentMethod; amount: number; received?: number; customerNif?: string }) =>
     call<{ paymentId: string; change: number; remaining: number; closed: boolean }>(`/pos/tabs/${tabId}/payments`, { method: 'POST', body: JSON.stringify(p) }),
   dashboard: (period: Period) => call<Dashboard>(`/admin/dashboard?period=${period}`),
