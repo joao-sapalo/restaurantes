@@ -15,7 +15,7 @@ const PERIODS: Array<{ id: Period; label: string }> = [
 const PAY: Record<PaymentMethod, { label: string; icon: IconName }> = {
   CASH: { label: 'Numerário', icon: 'money' },
   MULTICAIXA_EXPRESS: { label: 'Multicaixa Express', icon: 'mcx' },
-  CARD_TPA: { label: 'Cartão (TPA)', icon: 'card' },
+  CARD_TPA: { label: 'Cartão Multicaixa (TPA)', icon: 'card' },
   TRANSFER: { label: 'Transferência', icon: 'transfer' },
 };
 const TZ = 'Africa/Luanda';

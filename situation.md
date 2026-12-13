@@ -1,6 +1,6 @@
 # Situação do projecto MesaViva
 
-> Última actualização: 12/12/2026. O Claude actualiza este ficheiro no fim de cada etapa.
+> Última actualização: 13/12/2026. O Claude actualiza este ficheiro no fim de cada etapa.
 
 **MesaViva** (nome provisório) é um SaaS de gestão de pedidos para restaurantes. O cliente lê o QR da mesa e vê o menu com cada prato em realidade aumentada (o prato "em cima da mesa"), em vídeo ou em foto.
 O produto é revendido como **9 marcas white-label**: o mesmo software, com 9 identidades diferentes.
@@ -57,6 +57,21 @@ O produto é revendido como **9 marcas white-label**: o mesmo software, com 9 id
   - backend: tipos, build, 16 testes (incluindo o RLS) e a versão compilada a responder;
   - frontend: build de produção das 3 apps;
   - o POS a falar com a API a partir das pastas novas.
+
+### Pagamento por TPA, 9 marcas e QR seguro (13/12/2026)
+- **Decisão do utilizador:** implementar tudo, **menos a facturação AGT**. No restaurante paga-se com o **TPA (máquina que lê cartões Multicaixa)**. O TPA não está ligado ao sistema: a caixa só regista o pagamento.
+- **Pagamento:**
+  - "Cartão Multicaixa (TPA)" passa a ser o método por omissão e o primeiro da lista;
+  - o ecrã diz para marcar o valor no TPA e só confirmar depois de o TPA aprovar;
+  - campo opcional com o nº do talão (ou a referência do Multicaixa Express / transferência), guardado em `payments.reference` para conferir o fecho do dia.
+- **Marcas:** as 9 estão na base (`pnpm db:seed:brands`). As 6 novas ainda não têm restaurante de demonstração.
+- **QR das mesas:**
+  - os tokens eram previsíveis (`mesa-7`), o que permitia pedir para qualquer mesa de fora do restaurante;
+  - passam a ser aleatórios (128 bits); a migração `qr_tokens_aleatorios` converteu as mesas existentes;
+  - novos endpoints do gerente: `GET /admin/tables` (lista com tokens) e `POST /admin/tables/:id/rotate-qr` (renova o QR e invalida o antigo);
+  - os links de teste das mesas estão em `backend/.qr-links.local.json` (no .gitignore).
+- **Testes:** 25, todos a passar.
+- **Atenção em desenvolvimento:** se a porta 3001 estiver ocupada (por outro projecto), a API arranca noutra porta e os frontends deixam de a encontrar.
 
 ### Duas correcções nas contas e nos pedidos (12/12/2026)
 - **Pratos escondidos:** o servidor recusa pedidos de pratos escondidos. Pelo QR, conta o "visível no menu"; pela caixa, o "visível no POS". Antes, um cliente podia pedir um prato escondido enviando o id directamente à API.
@@ -150,19 +165,22 @@ O produto é revendido como **9 marcas white-label**: o mesmo software, com 9 id
 
 ## Próximos passos
 
-1. **Verificar o Painel, os Produtos e a Ficha** no browser com a conta de Gerente. O utilizador tem de entrar; o PIN está em `backend/.staff-pins.local.json`. Corrigir o que aparecer.
-2. **Novo menu do cliente:** aprovar o design e programá-lo.
-3. **Acrescentar as 6 marcas novas** ao seed e à base de dados.
-4. **Stock:** controlo de stock, com alertas de mínimo.
-5. **Facturação certificada AGT** (Angola).
-6. **Redesenhar o ecrã da cozinha (KDS).**
-7. **Relatórios.**
-8. **App do empregado e reservas.**
-9. **Portal do revendedor**, para gerir as marcas white-label.
-10. **Infraestrutura:**
-    - ficheiros na nuvem em vez do disco;
-    - restaurante identificado pelo domínio;
-    - deploy: API num servidor Node (`pnpm build` + `pnpm start`, sem Docker), cada frontend como projecto separado.
+Decisão (13/12/2026): fazer tudo **menos a facturação AGT**. Pagamento pelo TPA Multicaixa, registado na caixa.
+
+1. **Verificar o Painel, os Produtos e a Ficha** com a conta de Gerente (precisa do PIN do utilizador). Ver também o novo ecrã de pagamento TPA.
+2. **Novo menu do cliente** (o design do canvas, também mostrado no PDF), incluindo a confirmação do pedido pelo empregado.
+3. **Área de configuração do restaurante:** mesas e planta, QR para imprimir (já há endpoints), equipa e PINs, marca. Desenhar primeiro.
+4. **Stock**, com alertas de mínimo.
+5. **Relatórios.**
+6. **Novo ecrã da cozinha (KDS).**
+7. **App do empregado e reservas.**
+8. **Portal do revendedor:** criar restaurantes e escolher a marca, sem programador.
+9. **Infraestrutura:**
+   - média na nuvem;
+   - restaurante identificado pelo domínio;
+   - deploy (Node, sem Docker), com backups e alertas.
+10. **Piloto** num restaurante real.
+11. **Legal e comercial** (fora do código): contrato, termos, privacidade, preço, suporte.
 
 ---
 

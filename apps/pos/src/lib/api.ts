@@ -19,7 +19,7 @@ export interface TableDetail {
   table: { id: string; number: number; label: string; zone: string; seats: number };
   tab: null | {
     id: string; openedAt: string; people: number; billRequestedAt: string | null; total: number; paid: number; remaining: number;
-    items: TabItem[]; payments: Array<{ id: string; method: string; amount: number; change: number | null; createdAt: string }>;
+    items: TabItem[]; payments: Array<{ id: string; method: string; amount: number; change: number | null; reference: string | null; createdAt: string }>;
   };
 }
 export interface Dish { id: string; name: string; price: number; currency: string; available: boolean; has3d: boolean }
@@ -106,7 +106,7 @@ export const api = {
   serve: (orderId: string) => call(`/pos/orders/${orderId}/status`, { method: 'PATCH', body: JSON.stringify({ status: 'SERVED' }) }),
   requestBill: (tabId: string) => call(`/pos/tabs/${tabId}/request-bill`, { method: 'POST' }),
   closeTab: (tabId: string) => call<{ tabId: string; closed: boolean }>(`/pos/tabs/${tabId}/close`, { method: 'POST' }),
-  pay: (tabId: string, p: { method: PaymentMethod; amount: number; received?: number; customerNif?: string }) =>
+  pay: (tabId: string, p: { method: PaymentMethod; amount: number; received?: number; customerNif?: string; reference?: string }) =>
     call<{ paymentId: string; change: number; remaining: number; closed: boolean }>(`/pos/tabs/${tabId}/payments`, { method: 'POST', body: JSON.stringify(p) }),
   dashboard: (period: Period) => call<Dashboard>(`/admin/dashboard?period=${period}`),
   products: () => call<{ categories: AdminCategory[]; products: ProductRow[] }>('/admin/products'),

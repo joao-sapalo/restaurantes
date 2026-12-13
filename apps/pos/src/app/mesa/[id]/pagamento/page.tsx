@@ -6,12 +6,18 @@ import { useNow, useSession } from '../../../../lib/session';
 import { Shell, Toast } from '../../../../components/Shell';
 import { Icon, type IconName } from '../../../../components/icons';
 
+/** O cartão Multicaixa no TPA é o meio principal; os outros ficam disponíveis. */
 const METHODS: Array<{ id: PaymentMethod; label: string; icon: IconName }> = [
+  { id: 'CARD_TPA', label: 'Cartão Multicaixa (TPA)', icon: 'card' },
   { id: 'CASH', label: 'Numerário', icon: 'money' },
   { id: 'MULTICAIXA_EXPRESS', label: 'Multicaixa Express', icon: 'mcx' },
-  { id: 'CARD_TPA', label: 'Cartão (TPA)', icon: 'card' },
   { id: 'TRANSFER', label: 'Transferência', icon: 'transfer' },
 ];
+const REFERENCE_LABEL: Partial<Record<PaymentMethod, string>> = {
+  CARD_TPA: 'Nº do talão do TPA (opcional)',
+  MULTICAIXA_EXPRESS: 'Referência da operação (opcional)',
+  TRANSFER: 'Referência da transferência (opcional)',
+};
 const METHOD_LABEL = Object.fromEntries(METHODS.map((m) => [m.id, m.label])) as Record<string, string>;
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '000', '0', 'back'] as const;
 
@@ -23,7 +29,8 @@ export default function PagamentoPage() {
   const { session, handleError } = useSession();
   const now = useNow();
   const [detail, setDetail] = useState<TableDetail | null>(null);
-  const [method, setMethod] = useState<PaymentMethod>('CASH');
+  const [method, setMethod] = useState<PaymentMethod>('CARD_TPA');
+  const [reference, setReference] = useState('');
   const [split, setSplit] = useState<Split>('ALL');
   const [parts, setParts] = useState(2);
   /** Valor recebido em numerário, em Kz inteiros (como se digita). */
@@ -64,6 +71,7 @@ export default function PagamentoPage() {
   const change = Math.max(0, received - amount);
   const cashShort = method === 'CASH' && received < amount;
   const nifInvalid = withNif && !/^[0-9A-Z]{9,14}$/.test(nif);
+  const referenceInvalid = method !== 'CASH' && !/^[0-9A-Za-z \-/]{0,40}$/.test(reference);
 
   const quick = useMemo(() => {
     const kzAmount = Math.ceil(amount / 100);
@@ -87,8 +95,10 @@ export default function PagamentoPage() {
         method, amount,
         received: method === 'CASH' ? received : undefined,
         customerNif: withNif ? nif : undefined,
+        reference: method !== 'CASH' && reference.trim() ? reference.trim() : undefined,
       });
       setReceivedKz('');
+      setReference('');
       if (r.closed) {
         setToast(r.change > 0 ? `Conta fechada. Troco: ${kz(r.change)}` : 'Conta fechada.');
         setTimeout(() => router.replace('/salao'), 1800);
@@ -127,7 +137,7 @@ export default function PagamentoPage() {
               <div className="row total-row"><span>Total</span><strong className="num">{kz(tab.total)}</strong></div>
               {tab.payments.map((p) => (
                 <div key={p.id} className="row muted">
-                  <span>Pago · {METHOD_LABEL[p.method] ?? p.method}</span>
+                  <span>Pago · {METHOD_LABEL[p.method] ?? p.method}{p.reference ? ` · ${p.reference}` : ''}</span>
                   <span className="num">−{kz(p.amount)}</span>
                 </div>
               ))}
@@ -192,6 +202,19 @@ export default function PagamentoPage() {
           </>
         )}
 
+        {method === 'CARD_TPA' && (
+          <div className="alert" role="note">
+            Marque <strong className="num">{kz(amount)}</strong> no TPA e passe o cartão. Confirme aqui só depois de o TPA aprovar e imprimir o talão.
+          </div>
+        )}
+
+        {method !== 'CASH' && (
+          <label className="field">
+            {REFERENCE_LABEL[method]}
+            <input className="input" inputMode="numeric" maxLength={40} value={reference} onChange={(e) => setReference(e.target.value)} aria-invalid={referenceInvalid} />
+          </label>
+        )}
+
         <label className="check">
           <input type="checkbox" checked={withNif} onChange={(e) => setWithNif(e.target.checked)} />
           Factura com NIF do cliente
@@ -203,8 +226,8 @@ export default function PagamentoPage() {
         {cashShort && <div className="alert" role="alert">O valor recebido não cobre o pagamento.</div>}
         {error && <div className="alert alert--error" role="alert">{error}</div>}
 
-        <button type="button" className="btn btn--primary btn--lg btn--block" disabled={!tab || amount <= 0 || busy || cashShort || nifInvalid} onClick={confirm}>
-          {busy ? 'A registar…' : `Confirmar ${kz(amount)}`}
+        <button type="button" className="btn btn--primary btn--lg btn--block" disabled={!tab || amount <= 0 || busy || cashShort || nifInvalid || referenceInvalid} onClick={confirm}>
+          {busy ? 'A registar…' : method === 'CARD_TPA' ? `TPA aprovado · confirmar ${kz(amount)}` : `Confirmar ${kz(amount)}`}
         </button>
         <p className="muted">O recibo fiscal certificado (AGT) ainda não está ligado: este ecrã regista o pagamento e fecha a conta.</p>
       </aside>
