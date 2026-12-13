@@ -167,3 +167,6 @@ button:disabled, [aria-disabled='true'] { cursor: not-allowed; }
 /* ---------- avisos ---------- */
 .mv-toast { position: fixed; left: 50%; bottom: 110px; z-index: 30; transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); padding: 10px 16px; border-radius: 12px; background: var(--mv-text); color: var(--mv-bg); font-size: 14px; font-weight: 700; box-shadow: 0 6px 18px rgba(0, 0, 0, .25); }
 .mv-center { min-height: 100dvh; display: grid; place-items: center; padding: 24px; text-align: center; font-family: system-ui, sans-serif; color: #44403c; }
+.mv-logo--img { object-fit: contain; background: var(--mv-surface); border: 1px solid var(--mv-line); padding: 3px; }
+.mv-closed { display: flex; gap: 10px; align-items: flex-start; margin: 12px 16px 0; padding: 12px 14px; border-radius: var(--mv-radius); background: var(--mv-soft); color: var(--mv-text); border: 1px solid var(--mv-line); font-size: 14px; line-height: 1.4; }
+.mv-closed svg { flex-shrink: 0; margin-top: 1px; }

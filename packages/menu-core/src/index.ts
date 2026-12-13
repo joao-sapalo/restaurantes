@@ -17,6 +17,10 @@ export interface BrandTokens {
 export interface Restaurant {
   slug: string; name: string; currency: string;
   brand: { slug: string; name: string; tokens: BrandTokens } | null;
+  /** Logótipo carregado nas Definições do POS (null = usa o símbolo da marca) */
+  logoUrl?: string | null;
+  /** false fora do horário: o menu mostra-se, mas não se enviam pedidos */
+  orderingOpen?: boolean;
 }
 export interface DishMedia {
   imageUrl: string;

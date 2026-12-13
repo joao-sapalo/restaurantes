@@ -13,8 +13,9 @@ const PAYMENTS: Array<[PaymentMethod, string]> = [['CARD_TPA', 'TPA (Multicaixa)
 type Form = RestaurantInput;
 const toForm = (r: RestaurantSettings): Form => ({
   name: r.name, nif: r.nif ?? '', phone: r.phone ?? '', address: r.address ?? '', receiptFooter: r.receiptFooter ?? '',
-  openingHours: r.openingHours, defaultPayment: r.defaultPayment,
+  openingHours: r.openingHours, defaultPayment: r.defaultPayment, serviceRate: r.serviceRate,
 });
+const SERVICE_RATES = [0, 5, 10, 15];
 const same = (a: Form, b: Form) => JSON.stringify(a) === JSON.stringify(b);
 
 /** Valores do talão de exemplo (cêntimos de Kz). */
@@ -111,8 +112,10 @@ export default function RestaurantePage() {
 
   const receipt = useMemo(() => {
     const sub = SAMPLE.reduce((a, l) => a + l.total, 0);
-    return { sub, vat: Math.round((sub * 14) / 114) };
-  }, []);
+    const rate = form?.serviceRate ?? 0;
+    const service = rate > 0 ? Math.round((sub * rate) / 100 / 100) * 100 : 0;
+    return { sub, service, total: sub + service, vat: Math.round((sub * 14) / 114) };
+  }, [form?.serviceRate]);
 
   const subtitle = !saved ? 'A carregar…' : dirty ? <span className="dirty">Tem alterações por guardar</span> : saved.openNow ? 'Aberto agora · o QR aceita pedidos' : 'Fora do horário · o QR mostra o menu mas não aceita pedidos';
 
@@ -215,13 +218,19 @@ export default function RestaurantePage() {
             <section className="panel" aria-labelledby="h-fat">
               <div>
                 <h2 id="h-fat">Caixa e talão</h2>
-                <span className="panel__sub">Preços com IVA a 14% incluído. Moeda: kwanza (Kz).</span>
+                <span className="panel__sub">Preços com IVA a 14% incluído. Moeda: kwanza (Kz). A taxa de serviço só entra na conta se o cliente aceitar: a caixa liga-a em cada conta.</span>
               </div>
               <div className="form-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
                 <label className="field">
                   Pagamento por defeito na caixa
                   <select value={form.defaultPayment} onChange={(e) => set('defaultPayment', e.target.value as PaymentMethod)}>
                     {PAYMENTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                  </select>
+                </label>
+                <label className="field">
+                  Taxa de serviço
+                  <select value={form.serviceRate} onChange={(e) => set('serviceRate', Number(e.target.value))}>
+                    {SERVICE_RATES.map((v) => <option key={v} value={v}>{v === 0 ? 'Não usar' : `${v}%`}</option>)}
                   </select>
                 </label>
                 <label className="field">
@@ -248,9 +257,15 @@ export default function RestaurantePage() {
                 {SAMPLE.map((l) => <div key={l.name} className="receipt__row"><span>{l.q} {l.name}</span><span>{fmt(l.total)}</span></div>)}
               </div>
               <div className="receipt__sec">
-                <div className="receipt__row receipt__total"><span>TOTAL Kz</span><span>{fmt(receipt.sub)}</span></div>
+                {receipt.service > 0 && (
+                  <>
+                    <div className="receipt__row"><span>Subtotal</span><span>{fmt(receipt.sub)}</span></div>
+                    <div className="receipt__row"><span>Taxa de serviço {form.serviceRate}%</span><span>{fmt(receipt.service)}</span></div>
+                  </>
+                )}
+                <div className="receipt__row receipt__total"><span>TOTAL Kz</span><span>{fmt(receipt.total)}</span></div>
                 <div className="receipt__row receipt__muted"><span>IVA 14% incluído</span><span>{fmt(receipt.vat)}</span></div>
-                <div className="receipt__row receipt__muted"><span>Pago · {PAYMENTS.find((p) => p[0] === form.defaultPayment)?.[1]}</span><span>{fmt(receipt.sub)}</span></div>
+                <div className="receipt__row receipt__muted"><span>Pago · {PAYMENTS.find((p) => p[0] === form.defaultPayment)?.[1]}</span><span>{fmt(receipt.total)}</span></div>
               </div>
               {form.receiptFooter && <div className="receipt__sec" style={{ textAlign: 'center' }}>{form.receiptFooter}</div>}
             </div>

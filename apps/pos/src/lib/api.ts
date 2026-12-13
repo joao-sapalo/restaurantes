@@ -23,6 +23,8 @@ export interface TableDetail {
   table: { id: string; number: number; label: string; zone: string; seats: number; waiterCalledAt: string | null };
   tab: null | {
     id: string; openedAt: string; people: number; billRequestedAt: string | null; total: number; paid: number; remaining: number;
+    /** Consumo sem taxa; taxa aplicada (% e valor); taxa que o restaurante propõe (0 = não usa) */
+    subtotal: number; serviceRate: number; service: number; serviceOffer: number;
     items: TabItem[]; payments: Array<{ id: string; method: string; amount: number; change: number | null; reference: string | null; createdAt: string }>;
   };
 }
@@ -63,9 +65,19 @@ export type DayHours = { open: string; close: string } | null;
 export interface OpeningHours { days: DayHours[] }
 export interface RestaurantSettings {
   name: string; nif: string | null; phone: string | null; address: string | null; logoUrl: string | null; receiptFooter: string | null;
-  openingHours: OpeningHours | null; defaultPayment: PaymentMethod; plan: string; menuUrl: string; openNow: boolean;
+  openingHours: OpeningHours | null; defaultPayment: PaymentMethod; serviceRate: number; plan: string; menuUrl: string; openNow: boolean;
 }
-export type RestaurantInput = Pick<RestaurantSettings, 'name' | 'nif' | 'phone' | 'address' | 'receiptFooter' | 'openingHours' | 'defaultPayment'>;
+export type RestaurantInput = Pick<RestaurantSettings, 'name' | 'nif' | 'phone' | 'address' | 'receiptFooter' | 'openingHours' | 'defaultPayment' | 'serviceRate'>;
+/** Talão de uma conta (aberta: para o cliente conferir; fechada: talão do pagamento). Não é factura AGT. */
+export interface Receipt {
+  restaurant: { name: string; nif: string | null; phone: string | null; address: string | null; logoUrl: string | null; receiptFooter: string | null; currency: string };
+  number: string; final: boolean; table: string; people: number; openedAt: string; closedAt: string | null;
+  waiter: string | null; cashier: string | null;
+  lines: Array<{ name: string; options: string[]; quantity: number; unitPrice: number; total: number }>;
+  subtotal: number; serviceRate: number; service: number; total: number; vat: number; paid: number; remaining: number;
+  payments: Array<{ method: PaymentMethod; amount: number; received: number | null; change: number | null; reference: string | null }>;
+  customerNif: string | null;
+}
 export interface StaffMember { id: string; name: string; role: Role; active: boolean; createdAt: string; lastLoginAt: string | null; isMe: boolean }
 export type TableShape = 'RECT' | 'ROUND';
 export interface AdminTable {
@@ -130,6 +142,9 @@ export const api = {
   rejectOrder: (orderId: string) => call(`/pos/orders/${orderId}/status`, { method: 'PATCH', body: JSON.stringify({ status: 'CANCELLED' }) }),
   waiterAnswered: (tableId: string) => call(`/pos/tables/${tableId}/waiter-answered`, { method: 'POST' }),
   requestBill: (tabId: string) => call(`/pos/tabs/${tabId}/request-bill`, { method: 'POST' }),
+  setService: (tabId: string, apply: boolean) =>
+    call<{ serviceRate: number; service: number; total: number; remaining: number }>(`/pos/tabs/${tabId}/service`, { method: 'POST', body: JSON.stringify({ apply }) }),
+  receipt: (tabId: string) => call<Receipt>(`/pos/tabs/${tabId}/receipt`),
   closeTab: (tabId: string) => call<{ tabId: string; closed: boolean }>(`/pos/tabs/${tabId}/close`, { method: 'POST' }),
   pay: (tabId: string, p: { method: PaymentMethod; amount: number; received?: number; customerNif?: string; reference?: string }) =>
     call<{ paymentId: string; change: number; remaining: number; closed: boolean }>(`/pos/tabs/${tabId}/payments`, { method: 'POST', body: JSON.stringify(p) }),

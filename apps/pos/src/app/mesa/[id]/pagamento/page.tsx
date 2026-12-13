@@ -6,6 +6,7 @@ import { useNow, useSession } from '../../../../lib/session';
 import { useBrand } from '../../../../lib/brand';
 import { Shell, Toast } from '../../../../components/Shell';
 import { Icon, type IconName } from '../../../../components/icons';
+import { useReceiptPrinter } from '../../../../components/Receipt';
 
 /** O cartão Multicaixa no TPA é o meio principal; os outros ficam disponíveis. */
 const METHODS: Array<{ id: PaymentMethod; label: string; icon: IconName }> = [
@@ -44,6 +45,11 @@ export default function PagamentoPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  /** Conta acabada de fechar: fica no ecrã para imprimir o talão. */
+  const [closed, setClosed] = useState<{ tabId: string; change: number } | null>(null);
+  const [serviceBusy, setServiceBusy] = useState(false);
+  const onPrintError = useCallback((e: unknown) => setError(handleError(e) || null), [handleError]);
+  const printer = useReceiptPrinter(onPrintError);
 
   const load = useCallback(async () => {
     try {
@@ -104,8 +110,7 @@ export default function PagamentoPage() {
       setReceivedKz('');
       setReference('');
       if (r.closed) {
-        setToast(r.change > 0 ? `Conta fechada. Troco: ${kz(r.change)}` : 'Conta fechada.');
-        setTimeout(() => router.replace('/salao'), 1800);
+        setClosed({ tabId: tab.id, change: r.change });
       } else {
         setToast(`Pagamento registado${r.change > 0 ? ` · troco ${kz(r.change)}` : ''}. Falta ${kz(r.remaining)}.`);
         setTimeout(() => setToast(null), 3000);
@@ -118,6 +123,21 @@ export default function PagamentoPage() {
     }
   }
 
+  /** Liga ou desliga a taxa de serviço nesta conta (só antes do primeiro pagamento). */
+  async function toggleService(apply: boolean) {
+    if (!tab) return;
+    setServiceBusy(true);
+    setError(null);
+    try {
+      await api.setService(tab.id, apply);
+      await load();
+    } catch (e) {
+      setError(handleError(e) || null);
+    } finally {
+      setServiceBusy(false);
+    }
+  }
+
   return (
     <Shell
       active="salao"
@@ -126,7 +146,8 @@ export default function PagamentoPage() {
       subtitle={tab ? `${tab.people} pessoa(s) · aberta há ${since(tab.openedAt, now)}` : ''}
     >
       <section className="pay-main" aria-label="Resumo da conta">
-        {!tab && detail && <p className="empty">Esta mesa não tem nenhuma conta aberta.</p>}
+        {!tab && detail && !closed && <p className="empty">Esta mesa não tem nenhuma conta aberta.</p>}
+        {closed && !tab && <p className="empty">Conta fechada. Pode imprimir o talão ao lado.</p>}
         {tab && (
           <>
             <div className="card">
@@ -137,7 +158,24 @@ export default function PagamentoPage() {
                   <span className="num">{kz(i.unitPrice * i.quantity)}</span>
                 </div>
               ))}
-              <div className="row muted"><span>Inclui IVA (14%)</span><span className="num">{kz(Math.round(tab.total - tab.total / 1.14))}</span></div>
+              {(tab.serviceOffer > 0 || tab.service > 0) && (
+                <>
+                  <div className="row"><span>Subtotal</span><span className="num">{kz(tab.subtotal)}</span></div>
+                  <div className="row pay-service">
+                    <label className="check" style={{ margin: 0 }}>
+                      <input
+                        type="checkbox"
+                        checked={tab.service > 0 || tab.serviceRate > 0}
+                        disabled={serviceBusy || tab.paid > 0 || !!closed}
+                        onChange={(e) => toggleService(e.target.checked)}
+                      />
+                      Taxa de serviço {tab.serviceRate || tab.serviceOffer}%{tab.paid > 0 ? ' (já não se muda: há pagamentos)' : ' · só se o cliente aceitar'}
+                    </label>
+                    <span className="num">{tab.serviceRate > 0 ? kz(tab.service) : '—'}</span>
+                  </div>
+                </>
+              )}
+              <div className="row muted"><span>Inclui IVA (14%)</span><span className="num">{kz(Math.round((tab.subtotal * 14) / 114))}</span></div>
               <div className="row total-row"><span>Total</span><strong className="num">{kz(tab.total)}</strong></div>
               {tab.payments.map((p) => (
                 <div key={p.id} className="row muted">
@@ -148,7 +186,7 @@ export default function PagamentoPage() {
               {tab.paid > 0 && <div className="row total-row"><span>Em falta</span><strong className="num">{kz(remaining)}</strong></div>}
             </div>
 
-            <div className="card">
+            {!closed && <div className="card">
               <h2>Dividir a conta</h2>
               <div className="segmented" role="radiogroup" aria-label="Divisão">
                 <button type="button" role="radio" className="segmented__btn" aria-checked={split === 'ALL'} onClick={() => setSplit('ALL')}>Pagar tudo</button>
@@ -164,12 +202,28 @@ export default function PagamentoPage() {
                   <span className="muted num">{kz(amount)} por pessoa</span>
                 </div>
               )}
-            </div>
+            </div>}
           </>
         )}
       </section>
 
       <aside className="pay-side" aria-label="Pagamento">
+        {closed ? (
+          <div className="pay-done" role="status">
+            <strong>Conta fechada</strong>
+            {closed.change > 0 && <span>Troco a entregar: <strong className="num">{kz(closed.change)}</strong></span>}
+            <button type="button" className="btn btn--primary btn--lg btn--block" disabled={printer.printing} onClick={() => printer.print(closed.tabId)}>
+              {printer.printing ? 'A preparar…' : 'Imprimir talão'}
+            </button>
+            <button type="button" className="btn btn--lg btn--block" onClick={() => router.replace('/salao')}>Voltar ao salão</button>
+            {error && <div className="alert alert--error" role="alert">{error}</div>}
+          </div>
+        ) : (<>
+        {tab && (
+          <button type="button" className="btn btn--block" disabled={printer.printing} onClick={() => printer.print(tab.id)}>
+            {printer.printing ? 'A preparar…' : 'Imprimir conta para o cliente conferir'}
+          </button>
+        )}
         <div className="field">
           Método de pagamento
           <div className="choices" role="radiogroup" aria-label="Método de pagamento">
@@ -234,7 +288,9 @@ export default function PagamentoPage() {
           {busy ? 'A registar…' : method === 'CARD_TPA' ? `TPA aprovado · confirmar ${kz(amount)}` : `Confirmar ${kz(amount)}`}
         </button>
         <p className="muted">O recibo fiscal certificado (AGT) ainda não está ligado: este ecrã regista o pagamento e fecha a conta.</p>
+        </>)}
       </aside>
+      {printer.sheet}
       <Toast message={toast} />
     </Shell>
   );

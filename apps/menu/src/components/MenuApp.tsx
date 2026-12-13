@@ -42,6 +42,9 @@ export function MenuApp({ tenant, tableToken }: { tenant: string; tableToken: st
   useEffect(() => {
     configureMenu({ apiUrl: process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001', tenant, tableToken });
     loadRestaurant().then(setRestaurant).catch((e: Error) => setFatal(e.message));
+    // O horário pode abrir ou fechar com o menu aberto: confirma a cada minuto
+    const id = window.setInterval(() => { loadRestaurant().then(setRestaurant).catch(() => {}); }, 60_000);
+    return () => window.clearInterval(id);
   }, [tenant, tableToken]);
 
   const tokens = restaurant?.brand?.tokens ?? FALLBACK;

@@ -27,7 +27,8 @@ O produto é revendido como **9 marcas white-label**: o mesmo software, com 9 id
 | Propostas visuais das 9 marcas (imagens) | ✅ Pasta `propostas-visuais/` pronta |
 | Separação frontend / backend em 2 repositórios | ✅ Feito: builds, testes e arranque verificados |
 | Portal do revendedor: criar e gerir restaurantes, contas, domínios | ✅ Com commit (`eb38141` backend · `d60295a` frontend) |
-| Definições do restaurante no POS: dados, horário, equipa e PINs, mesas e planta, QR | 🟡 Com commit (`f0254e7` backend · "Definições do restaurante" no frontend); falta o talão impresso e o logótipo no menu |
+| Definições do restaurante no POS: dados, horário, equipa e PINs, mesas e planta, QR | ✅ Com commit (`f0254e7` backend · `19e7d03` frontend) |
+| Definições completas: taxa de serviço, talão impresso, logótipo e aviso "fechado" no menu QR | ✅ Com commit (`15a6067` backend · "Talão impresso" no frontend) |
 | Stock, facturação AGT, relatórios, app do empregado | ⏳ Por fazer |
 
 ---
@@ -59,7 +60,22 @@ O produto é revendido como **9 marcas white-label**: o mesmo software, com 9 id
   - frontend: build de produção das 3 apps;
   - o POS a falar com a API a partir das pastas novas.
 
-### Definições do restaurante no POS (13/12/2026, commit `f0254e7` backend · "Definições do restaurante" frontend)
+### Definições completas (13/12/2026, commit `15a6067` backend · "Talão impresso" frontend)
+- **Taxa de serviço:** nas Definições escolhe-se 0 (não usar), 5, 10 ou 15%. Na caixa, cada conta tem uma caixa "Taxa de serviço · só se o cliente aceitar".
+  - A taxa calcula-se sobre o consumo e arredonda ao kwanza. Entra no total, no salão e no talão.
+  - Só se liga ou desliga antes do primeiro pagamento, para o total não mudar a meio da cobrança.
+  - Base: migração `taxa_servico` (`tenants.service_rate` e `tabs.service_rate`, entre 0 e 20%).
+  - O IVA mostrado é o do consumo; a taxa fica fora. **A confirmar com o contabilista** se a taxa de serviço leva IVA.
+- **Talão impresso** (papel de 80 mm, pela impressora do aparelho):
+  - "Imprimir conta para o cliente conferir" no ecrã de cobrar;
+  - depois do pagamento, a conta fica no ecrã com "Imprimir talão" e "Voltar ao salão" (antes saltava logo para o salão);
+  - o talão leva logótipo, dados do restaurante, mesa, quem atendeu e quem cobrou, linhas iguais juntas, opções, taxa, total, IVA, pagamentos e troco, NIF do cliente e a mensagem do fim;
+  - diz "Documento interno · não serve de factura": a factura certificada (AGT) continua por fazer.
+  - API: `GET /pos/tabs/:id/receipt` e `POST /pos/tabs/:id/service`.
+- **Menu QR:** mostra o logótipo do restaurante no topo (sem logótipo, o símbolo da marca) e o aviso "Estamos fechados agora" fora do horário. No carrinho, o botão fica "Fechado agora · não aceita pedidos" e o pedido fica guardado no telemóvel. O menu confirma o horário a cada minuto.
+- **Verificado:** 40 testes (3 novos da taxa); 25 verificações da API ponta a ponta num restaurante temporário (já apagado): taxa, talão aberto e final, pagamentos parciais, isolamento entre restaurantes, carregar e remover o logótipo, ficheiro que não é imagem recusado; no Edge, cobrar com taxa (29 800 + 10% = 32 780 Kz), talão e conta impressos, Definições, menu fechado com logótipo.
+
+### Definições do restaurante no POS (13/12/2026, commits `f0254e7` backend · `19e7d03` frontend)
 Desenho aprovado no canvas (fila "Definições"). Menu **Definições** no POS, só para o Dono e o Gerente, com 4 secções:
 - **Restaurante** (`/definicoes`): nome, NIF, telefone, morada, logótipo, horário por dia (pode passar da meia-noite), pagamento por defeito na caixa e mensagem do talão, com pré-visualização do talão.
   - Fora do horário, o menu QR mostra-se mas a API recusa pedidos ("O restaurante está fechado agora…"). Sem horário = aceita sempre. Hora de Angola (UTC+1).
@@ -74,7 +90,7 @@ Desenho aprovado no canvas (fila "Definições"). Menu **Definições** no POS, 
 - **Base** (migração `definicoes`): restaurante com morada, telefone, logótipo, mensagem do talão, horário (JSON) e pagamento por defeito; equipa com última entrada; mesa com "activa".
 - **API:** `/admin/settings/restaurant` (+ `/logo`), `/admin/settings/staff` (+ `/:id`, `/:id/pin`), `/admin/tables` (criar, editar, `/layout`, tirar, `/:id/rotate-qr`). O `/tenant` público passa a dizer `orderingOpen`, `logoUrl` e `defaultPayment`.
 - **Verificado:** 37 testes (4 novos do horário); 36 verificações da API ponta a ponta num restaurante temporário (já apagado), incluindo a sessão terminada ao bloquear e o QR morto ao tirar a mesa; os 4 ecrãs no Edge (guardar dados, criar pessoa com PIN, arrastar e editar mesa, trocar QR, folha de impressão).
-- **Falta:** testar o carregamento do logótipo; imprimir o talão (a mensagem e os dados já estão guardados, mas o POS ainda não imprime talões); mostrar o logótipo e o aviso "fechado" no topo do menu QR (hoje o cliente só vê o aviso ao enviar o pedido); a taxa de serviço do desenho ficou de fora por agora (mexe no cálculo das contas).
+- **Falta:** feito depois, em "Definições completas".
 
 ### Portal do revendedor e venda a vários restaurantes (13/12/2026, commits `eb38141` backend · `d60295a` frontend)
 - **Níveis:** plataforma (vê tudo) → revendedor de uma marca (só os restaurantes dessa marca) → restaurante → equipa.
@@ -211,7 +227,7 @@ Decisão (13/12/2026): fazer tudo **menos a facturação AGT**. Pagamento pelo T
 1. **Verificar com PIN:** Painel, Produtos e Ficha (Gerente); ecrã de pagamento TPA; confirmar/recusar pedidos do QR e o aviso "chama o empregado" no salão.
 2. **Testar a AR num telemóvel real** (Android e iPhone).
 3. **Decidir os planos e o preço** e o que cada plano inclui; depois o sistema passa a aplicar os limites.
-4. **Completar as Definições:** imprimir o talão, logótipo e aviso "fechado" no menu QR, taxa de serviço.
+4. ~~Completar as Definições~~ (feito). Falta confirmar com o contabilista se a taxa de serviço leva IVA.
 5. **Stock**, com alertas de mínimo.
 6. **Relatórios.**
 7. **Novo ecrã da cozinha (KDS).**

@@ -58,7 +58,9 @@ export function MenuScreen({ restaurant, tokens, tableLabel, menu, session, wait
   return (
     <div className="mv-page">
       <header className="mv-head">
-        <span className="mv-logo"><Icon path={tokens.glyph} size={22} stroke={2.2} /></span>
+        {restaurant.logoUrl
+          ? <img className="mv-logo mv-logo--img" src={restaurant.logoUrl} alt="" />
+          : <span className="mv-logo"><Icon path={tokens.glyph} size={22} stroke={2.2} /></span>}
         <div className="mv-head__text">
           <h1 className="mv-head__title">{restaurant.name}</h1>
           <span className="mv-head__sub">{tableLabel}</span>
@@ -67,6 +69,12 @@ export function MenuScreen({ restaurant, tokens, tableLabel, menu, session, wait
           <Icon name="bell" /> {waiterCalled ? 'A caminho' : 'Empregado'}
         </button>
       </header>
+      {restaurant.orderingOpen === false && (
+        <div className="mv-closed" role="status">
+          <Icon name="info" />
+          <span><strong>Estamos fechados agora.</strong> Pode ver o menu, mas os pedidos só voltam a ser aceites dentro do horário.</span>
+        </div>
+      )}
 
       <div className="mv-tools">
         <label className="mv-search">

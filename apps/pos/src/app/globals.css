@@ -426,3 +426,14 @@ button:disabled { cursor: not-allowed; opacity: 0.5; }
 .logo-box { width: 150px; }
 .logo-box__art { width: 150px; }
 .logo-box .btn { width: 100%; white-space: nowrap; }
+/* Talão impresso (80 mm). Usa uma página com nome para não mexer nas folhas A4 dos QR. */
+@page receipt { size: 80mm auto; margin: 3mm; }
+@media print {
+  .print-only.print-receipt { display: block; page: receipt; width: 74mm; }
+  .print-receipt .receipt { border: 0; box-shadow: none; border-radius: 0; padding: 0; font-size: 10pt; gap: 6px; }
+  .print-receipt .receipt__total { font-size: 13pt; }
+  .print-receipt .receipt__sec { border-top-color: #000; }
+}
+.pay-service { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pay-done { display: flex; flex-direction: column; gap: 10px; text-align: center; padding: 18px; border-radius: var(--radius); background: var(--bg); border: 1px solid var(--line); }
+.pay-done strong { font-size: 18px; }

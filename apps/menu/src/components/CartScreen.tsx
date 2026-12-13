@@ -10,9 +10,10 @@ export function CartScreen({ restaurant, tableLabel, onBack, onMenu, onSent }: {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const empty = cart.items.length === 0;
+  const closed = restaurant.orderingOpen === false;
 
   async function send() {
-    if (empty || sending) return;
+    if (empty || sending || closed) return;
     setSending(true);
     setError(null);
     try {
@@ -65,12 +66,18 @@ export function CartScreen({ restaurant, tableLabel, onBack, onMenu, onSent }: {
         <Icon name="info" />
         <span>O empregado confirma o pedido e envia-o para a cozinha. Pode acompanhar tudo neste ecrã.</span>
       </div>
+      {closed && (
+        <div className="mv-closed" role="status">
+          <Icon name="info" />
+          <span><strong>Estamos fechados agora.</strong> O pedido fica guardado neste telemóvel e pode enviá-lo quando abrirmos.</span>
+        </div>
+      )}
       {error && <p className="mv-error" role="alert">{error}</p>}
 
       <div className="mv-dock mv-dock--solid">
         <div className="mv-dock__inner">
-          <button type="button" className="mv-cta" onClick={send} aria-disabled={empty || sending}>
-            {sending ? 'A enviar…' : empty ? 'Adicione pratos ao pedido' : `Enviar pedido · ${kz(cart.total)}`}
+          <button type="button" className="mv-cta" onClick={send} aria-disabled={empty || sending || closed}>
+            {sending ? 'A enviar…' : closed ? 'Fechado agora · não aceita pedidos' : empty ? 'Adicione pratos ao pedido' : `Enviar pedido · ${kz(cart.total)}`}
           </button>
         </div>
       </div>
