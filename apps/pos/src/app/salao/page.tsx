@@ -79,6 +79,16 @@ export default function SalaoPage() {
     }
   }
 
+  async function answerWaiter() {
+    if (!selected) return;
+    try {
+      await api.waiterAnswered(selected.id);
+      await load();
+    } catch (e) {
+      setError(handleError(e) || null);
+    }
+  }
+
   async function closeEmpty() {
     if (!selected?.tab) return;
     try {
@@ -125,12 +135,15 @@ export default function SalaoPage() {
               data-state={t.state}
               data-shape={t.shape}
               aria-pressed={t.id === selectedId}
-              aria-label={`${t.label}, ${STATE_LABEL[t.state]}, ${t.seats} lugares`}
+              aria-label={`${t.label}, ${STATE_LABEL[t.state]}, ${t.seats} lugares${t.waiterCalledAt ? ', chamou o empregado' : ''}${t.pendingOrders ? `, ${t.pendingOrders} pedido(s) do QR por confirmar` : ''}`}
               onClick={() => setSelectedId(t.id)}
               style={{ left: t.x, top: t.y, width: t.w, height: t.h }}
             >
               <strong>{t.number}</strong>
               <span className="num">{t.tab ? `${since(t.tab.openedAt, now)} · ${kz(t.tab.total)}` : `${t.seats} lugares`}</span>
+              {(t.pendingOrders > 0 || t.waiterCalledAt) && (
+                <span className="tile-flag">{t.waiterCalledAt ? 'Chama' : ''}{t.waiterCalledAt && t.pendingOrders > 0 ? ' · ' : ''}{t.pendingOrders > 0 ? `QR ${t.pendingOrders}` : ''}</span>
+              )}
             </button>
           ))}
           </div>
@@ -150,6 +163,17 @@ export default function SalaoPage() {
                 <span className="chip" data-state={selected.state}>{STATE_LABEL[selected.state]}</span>
               </div>
               <div className="muted">{selected.zone} · {selected.seats} lugares</div>
+              {selected.waiterCalledAt && (
+                <div className="alert" role="status">
+                  O cliente chamou o empregado há {since(selected.waiterCalledAt, now)}.
+                  <button type="button" className="btn btn--block" style={{ marginTop: 8 }} onClick={answerWaiter}>Já fui à mesa</button>
+                </div>
+              )}
+              {selected.pendingOrders > 0 && (
+                <Link className="alert" style={{ display: 'block' }} href={`/mesa/${selected.id}`}>
+                  {selected.pendingOrders} pedido(s) do QR por confirmar. Abrir a mesa para confirmar.
+                </Link>
+              )}
               {selected.tab ? (
                 <div className="stats">
                   <div className="stat"><span>Pessoas</span><strong className="num">{selected.tab.people}</strong></div>

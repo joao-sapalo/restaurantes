@@ -3,8 +3,7 @@
   "private": true,
   "main": "src/index.ts",
   "dependencies": {
-    "@google/model-viewer": "^4.0.0",
-    "@mesaviva/menu-core": "workspace:*"
+    "@google/model-viewer": "^4.0.0"
   },
   "peerDependencies": {
     "react": "^19.0.0"

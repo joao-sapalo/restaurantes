@@ -86,12 +86,17 @@ button:disabled { cursor: not-allowed; opacity: 0.5; }
 .floor__canvas { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
 .table-tile { position: absolute; border: 2px solid currentColor; border-radius: var(--radius); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0; }
 .table-tile[data-shape='ROUND'] { border-radius: 999px; }
+.pending { margin-bottom: 12px; padding: 12px; border-radius: var(--radius); border: 2px solid var(--warn); background: var(--bill-bg); display: flex; flex-direction: column; gap: 6px; }
 .table-tile[data-state='FREE'] { background: var(--free-bg); color: var(--free-fg); }
 .table-tile[data-state='OCCUPIED'] { background: var(--busy-bg); color: var(--busy-fg); }
 .table-tile[data-state='BILL_REQUESTED'] { background: var(--bill-bg); color: var(--bill-fg); }
 .table-tile[aria-pressed='true'] { border-color: var(--primary); box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 35%, transparent); }
 .table-tile strong { font-size: 26px; line-height: 1; }
 .table-tile span { font-size: 12px; font-weight: 600; }
+/* Chamada do cliente ou pedidos do QR por confirmar: precisa de atenção */
+.table-tile .tile-flag { position: absolute; top: -10px; right: -10px; padding: 2px 8px; border-radius: 999px; background: #b91c1c; color: #fff; font-size: 11px; font-weight: 800; white-space: nowrap; box-shadow: 0 2px 6px rgba(0, 0, 0, .25); animation: tile-pulse 1.6s ease-in-out infinite; }
+@keyframes tile-pulse { 50% { transform: scale(1.08); } }
+@media (prefers-reduced-motion: reduce) { .table-tile .tile-flag { animation: none; } }
 
 /* ---------- Pedido ---------- */
 .catalog { flex: 1; display: flex; flex-direction: column; min-width: 0; overflow: auto; }

@@ -13,7 +13,7 @@ export interface KitchenOrder {
   status: KitchenStatus;
   createdAt: string;
   updatedAt: string;
-  items: Array<{ name: string; quantity: number; notes: string | null }>;
+  items: Array<{ name: string; quantity: number; notes: string | null; options?: string[] }>;
 }
 export interface Pairing { slug: string; code: string; restaurant: string }
 export interface PendingAction { orderId: string; to: 'IN_PREPARATION' | 'READY' | 'SERVED' }

@@ -92,6 +92,26 @@ export default function PedidoPage() {
     }
   }
 
+  async function decide(orderId: string, accept: boolean) {
+    try {
+      if (accept) await api.confirmOrder(orderId);
+      else await api.rejectOrder(orderId);
+      flash(accept ? 'Pedido confirmado: vai para a cozinha.' : 'Pedido recusado.');
+      await loadTable();
+    } catch (e) {
+      setError(handleError(e) || null);
+    }
+  }
+
+  async function answerWaiter() {
+    try {
+      await api.waiterAnswered(id);
+      await loadTable();
+    } catch (e) {
+      setError(handleError(e) || null);
+    }
+  }
+
   async function requestBill() {
     if (!detail?.tab) return;
     try {
@@ -114,6 +134,10 @@ export default function PedidoPage() {
 
   const tab = detail?.tab;
   const readyOrders = [...new Set(tab?.items.filter((i) => i.status === 'READY').map((i) => i.orderId) ?? [])];
+  // Pedidos do QR à espera da sala: agrupados por pedido, para confirmar ou recusar de uma vez
+  const pendingOrders = [...new Set(tab?.items.filter((i) => i.status === 'PENDING_CONFIRMATION').map((i) => i.orderId) ?? [])]
+    .map((orderId) => ({ orderId, items: tab!.items.filter((i) => i.orderId === orderId) }));
+  const sentItems = tab?.items.filter((i) => i.status !== 'PENDING_CONFIRMATION') ?? [];
 
   return (
     <Shell
@@ -185,16 +209,44 @@ export default function PedidoPage() {
             ))}
           </div>
 
-          {tab && tab.items.length > 0 && (
-            <div>
-              <div className="row">
-                <h2 className="topbar__title">Já enviado</h2>
-                <span className="muted num">{tab.items.reduce((s, i) => s + i.quantity, 0)} itens · {kz(tab.total)}</span>
-              </div>
-              {tab.items.map((i) => (
+          {detail?.table.waiterCalledAt && (
+            <div className="alert" role="status">
+              O cliente chamou o empregado há {since(detail.table.waiterCalledAt, now)}.
+              <button type="button" className="btn btn--block" style={{ marginTop: 8 }} onClick={answerWaiter}>Já fui à mesa</button>
+            </div>
+          )}
+
+          {pendingOrders.map((p) => (
+            <div key={p.orderId} className="pending">
+              <h2 className="topbar__title">Pedido do QR por confirmar</h2>
+              {p.items.map((i) => (
                 <div key={i.id} className="line">
                   <div className="line__info">
                     <span className="line__name">{i.quantity}× {i.name}</span>
+                    {i.options.length > 0 && <span className="line__meta">{i.options.join(' · ')}</span>}
+                    {i.notes && <span className="line__note">{i.notes}</span>}
+                  </div>
+                  <span className="line__total num">{kz(i.unitPrice * i.quantity)}</span>
+                </div>
+              ))}
+              <div className="row" style={{ gap: 8 }}>
+                <button type="button" className="btn btn--block" onClick={() => decide(p.orderId, false)}>Recusar</button>
+                <button type="button" className="btn btn--primary btn--block" onClick={() => decide(p.orderId, true)}>Confirmar e enviar</button>
+              </div>
+            </div>
+          ))}
+
+          {tab && sentItems.length > 0 && (
+            <div>
+              <div className="row">
+                <h2 className="topbar__title">Já enviado</h2>
+                <span className="muted num">{sentItems.reduce((s, i) => s + i.quantity, 0)} itens · {kz(tab.total)}</span>
+              </div>
+              {sentItems.map((i) => (
+                <div key={i.id} className="line">
+                  <div className="line__info">
+                    <span className="line__name">{i.quantity}× {i.name}</span>
+                    {i.options.length > 0 && <span className="line__meta">{i.options.join(' · ')}</span>}
                     {i.notes && <span className="line__note">{i.notes}</span>}
                     <span className={`line__meta ${stateClass(i.status)}`}>{i.state}</span>
                   </div>

@@ -185,6 +185,7 @@ function Board({ pairing, onUnpair }: { pairing: Pairing; onUnpair(): void }) {
                       {o.items.map((i, idx) => (
                         <li key={idx}>
                           <strong>{i.quantity}×</strong> {i.name}
+                          {i.options && i.options.length > 0 && <div style={{ fontSize: 14, opacity: 0.85 }}>{i.options.join(' · ')}</div>}
                           {i.notes && <div style={{ fontSize: 14, color: '#FCD34D' }}>↳ {i.notes}</div>}
                         </li>
                       ))}

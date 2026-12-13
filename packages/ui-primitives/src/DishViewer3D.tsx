@@ -1,6 +1,5 @@
 'use client';
-import { useEffect } from 'react';
-import type { DishMedia } from '@mesaviva/menu-core';
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 
 // React 19: os elementos personalizados declaram-se no JSX do módulo 'react'
 declare module 'react' {
@@ -12,39 +11,70 @@ declare module 'react' {
   }
 }
 
-/**
- * Visualizador partilhado por todos os temas.
- * <model-viewer> escolhe sozinho: WebXR/Scene Viewer (Android), Quick Look (iOS) ou 3D rodável.
- * Sem modelo, mostra vídeo; sem vídeo, mostra a foto.
- */
-export function DishViewer3D({ media, alt, onArOpen }: { media: DishMedia; alt: string; onArOpen?: () => void }) {
-  useEffect(() => {
-    import('@google/model-viewer');
-  }, []);
+interface ModelViewerElement extends HTMLElement {
+  canActivateAR: boolean;
+  activateAR(): Promise<void>;
+}
 
-  if (media.modelGlbUrl) {
+export interface DishModelHandle {
+  /** Abre a realidade aumentada nativa (Scene Viewer no Android, Quick Look no iOS, WebXR). Devolve false se o telemóvel não suportar. */
+  openAR(): boolean;
+}
+
+/**
+ * Prato em 3D, rodável com o dedo, que pode ser posto "em cima da mesa" com a câmara.
+ * Usa <model-viewer>: escolhe sozinho a tecnologia de AR do telemóvel. O tamanho é fixo (ar-scale="fixed"),
+ * por isso o prato aparece em tamanho real se o modelo estiver em metros.
+ */
+export const DishModel = forwardRef<DishModelHandle, { glbUrl: string; usdzUrl?: string; posterUrl?: string; alt: string; onArSupport?: (ok: boolean) => void }>(
+  function DishModel({ glbUrl, usdzUrl, posterUrl, alt, onArSupport }, ref) {
+    const el = useRef<ModelViewerElement>(null);
+    const [ready, setReady] = useState(false);
+
+    useEffect(() => {
+      let alive = true;
+      import('@google/model-viewer').then(() => alive && setReady(true));
+      return () => { alive = false; };
+    }, []);
+
+    useEffect(() => {
+      const node = el.current;
+      if (!ready || !node) return;
+      const report = () => onArSupport?.(Boolean(node.canActivateAR));
+      node.addEventListener('load', report);
+      report();
+      return () => node.removeEventListener('load', report);
+    }, [ready, onArSupport]);
+
+    useImperativeHandle(ref, () => ({
+      openAR() {
+        const node = el.current;
+        if (!node?.canActivateAR) return false;
+        void node.activateAR();
+        return true;
+      },
+    }), []);
+
     return (
       <model-viewer
-        src={media.modelGlbUrl}
-        ios-src={media.modelUsdzUrl}
+        ref={el}
+        src={glbUrl}
+        ios-src={usdzUrl}
         alt={alt}
-        poster={media.imageUrl}
+        poster={posterUrl}
         ar
         ar-modes="webxr scene-viewer quick-look"
         ar-scale="fixed"
         ar-placement="floor"
         camera-controls
+        touch-action="pan-y"
+        shadow-intensity="1"
         loading="eager"
-        onClick={onArOpen}
-        style={{ width: '100%', height: 360 }}
+        style={{ width: '100%', height: '100%' }}
       >
-        <button slot="ar-button">Ver na minha mesa</button>
+        {/* O botão de AR é do ecrã; escondemos o do model-viewer */}
+        <span slot="ar-button" />
       </model-viewer>
     );
-  }
-  if (media.videoHlsUrl) {
-    return <video src={media.videoHlsUrl} poster={media.imageUrl} controls playsInline muted style={{ width: '100%' }} />;
-  }
-  if (media.imageUrl) return <img src={media.imageUrl} alt={alt} style={{ width: '100%' }} />;
-  return <div role="img" aria-label={alt} style={{ width: '100%', height: 160, display: 'grid', placeItems: 'center', background: 'rgba(0,0,0,.06)', fontSize: 48 }}>🍽️</div>;
-}
+  },
+);

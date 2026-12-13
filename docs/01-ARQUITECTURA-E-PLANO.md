@@ -11,7 +11,7 @@
 |---|---|---|
 | Modelo de tenancy | **SaaS multi-tenant** (uma plataforma para todos os restaurantes) com **plano "Dedicado"** opcional para grandes cadeias | Uma única base de código e um único deploy: as correcções chegam a todos os clientes ao mesmo tempo, com custo por cliente muito baixo |
 | Isolamento de dados | PostgreSQL partilhado com `tenant_id` + **Row-Level Security (RLS)** | O isolamento fica garantido pela base de dados e não depende de o programador se lembrar do `WHERE` |
-| 9 designs | **1 núcleo "headless" + 9 temas** (pacotes de UI) que cada restaurante escolhe no painel | São 9 "sites" sem 9 sistemas para manter: lógica, API e segurança são as mesmas |
+| 9 marcas | **1 só interface + 9 marcas white-label** (tokens de cor, fonte e cantos) | O mesmo software revendido com 9 identidades, sem 9 sistemas para manter: lógica, API e segurança são as mesmas |
 | AR | **WebAR com `<model-viewer>`**: GLB (Android/WebXR) + USDZ (iOS Quick Look) | Funciona no browser do telemóvel, sem app |
 | Linguagem | **TypeScript** de ponta a ponta | Uma só linguagem, tipos partilhados entre a API e os frontends |
 | Arquitectura do código | **Clean Architecture + DDD leve**, monólito modular | Simples de operar no início; os módulos podem ser separados em serviços mais tarde se for preciso |
@@ -22,7 +22,7 @@
 
 | Actor | Aplicação | Dispositivo |
 |---|---|---|
-| Cliente na mesa | **Menu Web (PWA)**, com um dos 9 temas | Telemóvel (via QR) |
+| Cliente na mesa | **Menu Web (PWA)**, com as cores da marca do restaurante | Telemóvel (via QR) |
 | Empregado de mesa | **App do Empregado (PWA)**: chamadas, confirmação de pedidos, fecho de conta | Telemóvel/tablet |
 | Cozinha / bar | **KDS** (Kitchen Display System) | Tablet/TV na cozinha |
 | Gerente / dono | **Backoffice**: menu, mesas, QR, temas, relatórios, equipa | Desktop/tablet |

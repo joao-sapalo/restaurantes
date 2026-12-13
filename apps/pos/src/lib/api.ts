@@ -12,11 +12,15 @@ export type TableState = 'FREE' | 'OCCUPIED' | 'BILL_REQUESTED';
 export interface FloorTable {
   id: string; number: number; label: string; zone: string; seats: number; shape: 'RECT' | 'ROUND';
   x: number; y: number; w: number; h: number; state: TableState;
+  /** Pedidos feitos pelo QR à espera de confirmação */
+  pendingOrders: number;
+  /** O cliente chamou o empregado pelo QR */
+  waiterCalledAt: string | null;
   tab: { id: string; openedAt: string; people: number; total: number; paid: number } | null;
 }
-export interface TabItem { id: string; orderId: string; name: string; quantity: number; unitPrice: number; notes: string | null; status: string; state: string }
+export interface TabItem { id: string; orderId: string; name: string; quantity: number; unitPrice: number; notes: string | null; options: string[]; status: string; state: string }
 export interface TableDetail {
-  table: { id: string; number: number; label: string; zone: string; seats: number };
+  table: { id: string; number: number; label: string; zone: string; seats: number; waiterCalledAt: string | null };
   tab: null | {
     id: string; openedAt: string; people: number; billRequestedAt: string | null; total: number; paid: number; remaining: number;
     items: TabItem[]; payments: Array<{ id: string; method: string; amount: number; change: number | null; reference: string | null; createdAt: string }>;
@@ -104,6 +108,10 @@ export const api = {
   sendOrder: (id: string, items: Array<{ dishId: string; quantity: number; notes?: string }>) =>
     call<{ orderId: string; tabId: string }>(`/pos/tables/${id}/orders`, { method: 'POST', body: JSON.stringify({ items }) }),
   serve: (orderId: string) => call(`/pos/orders/${orderId}/status`, { method: 'PATCH', body: JSON.stringify({ status: 'SERVED' }) }),
+  /** Pedido do QR: confirmar (vai para a cozinha) ou recusar */
+  confirmOrder: (orderId: string) => call(`/pos/orders/${orderId}/status`, { method: 'PATCH', body: JSON.stringify({ status: 'CONFIRMED' }) }),
+  rejectOrder: (orderId: string) => call(`/pos/orders/${orderId}/status`, { method: 'PATCH', body: JSON.stringify({ status: 'CANCELLED' }) }),
+  waiterAnswered: (tableId: string) => call(`/pos/tables/${tableId}/waiter-answered`, { method: 'POST' }),
   requestBill: (tabId: string) => call(`/pos/tabs/${tabId}/request-bill`, { method: 'POST' }),
   closeTab: (tabId: string) => call<{ tabId: string; closed: boolean }>(`/pos/tabs/${tabId}/close`, { method: 'POST' }),
   pay: (tabId: string, p: { method: PaymentMethod; amount: number; received?: number; customerNif?: string; reference?: string }) =>

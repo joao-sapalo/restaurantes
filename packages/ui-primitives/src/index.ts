@@ -1,1 +1,1 @@
-export { DishViewer3D } from './DishViewer3D';
+export { DishModel, type DishModelHandle } from './DishViewer3D';

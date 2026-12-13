@@ -17,8 +17,7 @@ apps/
   waiter/       App do empregado (por criar)
 packages/
   menu-core/      Lógica partilhada sem interface (hooks, carrinho, tracking)
-  ui-primitives/  Componentes base + DishViewer3D (AR)
-  themes/         Contrato de temas + temas do menu
+  ui-primitives/  Componentes base, incluindo o prato em 3D e a realidade aumentada
 docs/           Arquitectura, requisitos e plano de negócio
 ```
 
@@ -57,7 +56,7 @@ Cada app tem um `.env.example`. Sem `.env.local`, as apps usam a API em `http://
 ## Apps
 
 ### Menu do cliente
-Abre em `/t/[tableToken]`. Cada restaurante usa o tema que escolheu. Os temas 1 (Clássico) e 2 (Minimal) estão implementados; o novo menu está desenhado e por programar.
+Abre em `/t/[tableToken]` (o link do QR da mesa). Um só layout para as 9 marcas, pintado com as cores da marca do restaurante. O cliente vê os pratos em 3D, vídeo ou foto, põe-nos "na mesa" com a realidade aumentada do telemóvel, escolhe as opções, envia o pedido e acompanha-o. O empregado confirma o pedido na caixa antes de ir para a cozinha.
 
 ### Ecrã da cozinha (KDS)
 Emparelha com o identificador do restaurante (ex.: `demo`) e o código da cozinha. Os códigos de desenvolvimento são gerados pelo seed do backend.

@@ -19,12 +19,11 @@ O produto é revendido como **9 marcas white-label**: o mesmo software, com 9 id
 | Área | Estado |
 |---|---|
 | API multi-tenant (NestJS + Prisma + PostgreSQL com RLS) | ✅ Feito, com commit |
-| Menu QR do cliente (versão inicial, com 3D) | ✅ Feito, com commit (vai ser redesenhado) |
 | Ecrã da cozinha (KDS), offline-first | ✅ Feito, com commit |
 | POS da sala: salão, pedidos, pagamentos, login por PIN | ✅ Feito, com commit `cf45e41` |
 | Painel de gestão (dashboard) | 🟡 Programado, com commit; falta verificar como Gerente |
 | Cadastro de produtos (lista + ficha com fotos, vídeo e 3D) | 🟡 Programado, com commit; falta verificar como Gerente |
-| Novo menu do cliente | 🎨 Desenhado no canvas, à espera de aprovação |
+| Novo menu do cliente + confirmação do pedido pelo empregado | 🟡 Programado e testado no browser (menu); falta testar a caixa com PIN; sem commit |
 | Propostas visuais das 9 marcas (imagens) | ✅ Pasta `propostas-visuais/` pronta |
 | Separação frontend / backend em 2 repositórios | ✅ Feito: builds, testes e arranque verificados |
 | Stock, facturação AGT, relatórios, app do empregado, portal do revendedor | ⏳ Por fazer |
@@ -57,6 +56,17 @@ O produto é revendido como **9 marcas white-label**: o mesmo software, com 9 id
   - backend: tipos, build, 16 testes (incluindo o RLS) e a versão compilada a responder;
   - frontend: build de produção das 3 apps;
   - o POS a falar com a API a partir das pastas novas.
+
+### Novo menu do cliente (13/12/2026, sem commit)
+- **Um só layout para as 9 marcas:** cores, fonte e cantos vêm dos tokens da marca. O pacote antigo dos "9 temas" (`packages/themes`) foi apagado.
+- **Ecrãs** (`apps/menu/src/components`): menu (pesquisa, filtro de alergénios, categorias, destaque AR) → prato (3D / vídeo / foto, opções, pedido especial) → pedido → estado. O "voltar" do telemóvel navega entre ecrãs.
+- **Realidade aumentada:** "Ver na minha mesa" abre a AR nativa do telemóvel (`<model-viewer>` → Scene Viewer / Quick Look). Sem suporte, fica o 3D rodável.
+- **Opções dos pratos** (acompanhamento obrigatório, extras pagos): validadas no servidor, guardadas em `order_items.options`, mostradas na caixa e na cozinha.
+- **Pedidos do QR ficam por confirmar:** a caixa mostra-os na mesa com "Confirmar e enviar" / "Recusar". Só depois vão para a cozinha. Não contam para o total nem para o painel, e não se pode cobrar uma mesa com pedidos por confirmar.
+- **Sessão da mesa** (público, pelo token do QR): `GET /tables/:token/session`, `POST …/call-waiter` (30 s entre chamadas), `POST …/request-bill`. No salão, a mesa mostra um aviso a piscar ("Chama" / "QR n") e o botão "Já fui à mesa".
+- **Verificado:** testes do backend (27), tsc das 3 apps, fluxo completo no browser em 375 px (escolher opções → carrinho → enviar → estado → chamar empregado), endpoints da sessão com curl.
+- **Por verificar:** confirmar/recusar na caixa e o aviso no salão (precisa do PIN do utilizador); AR num telemóvel real.
+- **Porta:** como a 3001 está ocupada por outro projecto, o `launch.json` tem `api-3011`, `menu-3011` e `pos-3011` (API na porta 3011).
 
 ### Pagamento por TPA, 9 marcas e QR seguro (13/12/2026)
 - **Decisão do utilizador:** implementar tudo, **menos a facturação AGT**. No restaurante paga-se com o **TPA (máquina que lê cartões Multicaixa)**. O TPA não está ligado ao sistema: a caixa só regista o pagamento.
@@ -167,8 +177,8 @@ O produto é revendido como **9 marcas white-label**: o mesmo software, com 9 id
 
 Decisão (13/12/2026): fazer tudo **menos a facturação AGT**. Pagamento pelo TPA Multicaixa, registado na caixa.
 
-1. **Verificar o Painel, os Produtos e a Ficha** com a conta de Gerente (precisa do PIN do utilizador). Ver também o novo ecrã de pagamento TPA.
-2. **Novo menu do cliente** (o design do canvas, também mostrado no PDF), incluindo a confirmação do pedido pelo empregado.
+1. **Verificar com PIN:** Painel, Produtos e Ficha (Gerente); ecrã de pagamento TPA; confirmar/recusar pedidos do QR e o aviso "chama o empregado" no salão.
+2. **Testar a AR num telemóvel real** (Android e iPhone) e fazer commit do novo menu.
 3. **Área de configuração do restaurante:** mesas e planta, QR para imprimir (já há endpoints), equipa e PINs, marca. Desenhar primeiro.
 4. **Stock**, com alertas de mínimo.
 5. **Relatórios.**
