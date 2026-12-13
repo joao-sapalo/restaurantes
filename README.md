@@ -13,6 +13,7 @@ apps/
   menu/         Menu do cliente (PWA), aberto pelo QR da mesa            porta 3000
   kds/          Ecrã da cozinha, offline-first                           porta 3002
   pos/          POS da sala: salão, pedidos, pagamentos, gestão (PIN)    porta 3003
+  portal/       Portal do revendedor: criar e gerir restaurantes         porta 3005
   backoffice/   Gestão do restaurante (por criar)
   waiter/       App do empregado (por criar)
 packages/
@@ -37,6 +38,7 @@ pnpm install
 pnpm --filter @mesaviva/menu dev    # http://localhost:3000
 pnpm --filter @mesaviva/kds dev     # http://localhost:3002
 pnpm --filter @mesaviva/pos dev     # http://localhost:3003
+pnpm --filter @mesaviva/portal dev  # http://localhost:3005
 pnpm build                          # build de produção de todas as apps (verifica os tipos)
 ```
 
@@ -71,6 +73,13 @@ Entra-se com o PIN de um membro da equipa. Os PINs de desenvolvimento são gerad
 - **Painel e Produtos** (só Dono e Gerente): indicadores do dia, da semana e do mês, e cadastro de produtos com fotos, vídeo e 3D.
 - O recibo fiscal certificado (AGT / SAF-T AO) ainda **não** está implementado.
 
+### Portal do revendedor
+Para vender o sistema a vários restaurantes. Entra-se com email e palavra-passe (contas de teste em `backend/.portal-accounts.local.json`).
+- **Revendedor** (uma das 9 marcas): vê só os restaurantes da sua marca, com pedidos e pagamentos dos últimos 30 dias; cria restaurantes; suspende e reactiva; gera novo PIN do dono ou código da cozinha; acrescenta mesas; imprime os QR das mesas (gerados no browser).
+- **Novo restaurante:** nome, endereço, responsável, plano, número de mesas e menu de exemplo. No fim mostra a folha de entrega (PIN do dono, código da cozinha, QR das mesas) para imprimir; esses segredos só aparecem uma vez.
+- **Equipa da plataforma:** vê todas as marcas, cria contas de revendedor (palavra-passe temporária mostrada uma vez) e define o domínio de cada marca.
+- O portal usa as cores da marca do revendedor.
+
 ### Marcas white-label
 Cada restaurante pertence a uma marca. Os tokens da marca (cores, tipografia, raio, logótipo) chegam da API e são aplicados como variáveis CSS.
-No seed, `demo` usa a marca **Brasa** e `marisqueira` usa a **Noir** (escura); a **Maré** também existe. As outras 6 marcas estão desenhadas, mas ainda não estão na base de dados.
+No seed, `demo` usa a marca **Brasa** e `marisqueira` usa a **Noir** (escura). As 9 marcas estão na base. Em produção, cada marca tem um domínio e cada restaurante fica em `{endereço}.{domínio da marca}`; o menu descobre o restaurante pelo endereço.

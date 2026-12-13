@@ -10,7 +10,7 @@ O produto é revendido como **9 marcas white-label**: o mesmo software, com 9 id
 | Pasta local | Repositório | Conteúdo |
 |---|---|---|
 | `restaurante/backend/` | https://github.com/joao-sapalo/restaurante-back | API NestJS, Prisma, migrações, seed, infra (Terraform, script da base) |
-| `restaurante/frontend/` | https://github.com/joao-sapalo/restaurantes | apps menu, POS, KDS, backoffice, empregado; pacotes partilhados; docs; este ficheiro |
+| `restaurante/frontend/` | https://github.com/joao-sapalo/restaurantes | apps menu, POS, KDS, portal do revendedor; pacotes partilhados; docs; este ficheiro |
 
 ---
 
@@ -23,10 +23,11 @@ O produto é revendido como **9 marcas white-label**: o mesmo software, com 9 id
 | POS da sala: salão, pedidos, pagamentos, login por PIN | ✅ Feito, com commit `cf45e41` |
 | Painel de gestão (dashboard) | 🟡 Programado, com commit; falta verificar como Gerente |
 | Cadastro de produtos (lista + ficha com fotos, vídeo e 3D) | 🟡 Programado, com commit; falta verificar como Gerente |
-| Novo menu do cliente + confirmação do pedido pelo empregado | 🟡 Programado e testado no browser (menu); falta testar a caixa com PIN; sem commit |
+| Novo menu do cliente + confirmação do pedido pelo empregado | 🟡 Com commit; falta testar a caixa com PIN e a AR num telemóvel |
 | Propostas visuais das 9 marcas (imagens) | ✅ Pasta `propostas-visuais/` pronta |
 | Separação frontend / backend em 2 repositórios | ✅ Feito: builds, testes e arranque verificados |
-| Stock, facturação AGT, relatórios, app do empregado, portal do revendedor | ⏳ Por fazer |
+| Portal do revendedor: criar e gerir restaurantes, contas, domínios | 🟡 Programado e testado (API, testes, portal no Edge); sem commit |
+| Stock, facturação AGT, relatórios, app do empregado | ⏳ Por fazer |
 
 ---
 
@@ -57,7 +58,18 @@ O produto é revendido como **9 marcas white-label**: o mesmo software, com 9 id
   - frontend: build de produção das 3 apps;
   - o POS a falar com a API a partir das pastas novas.
 
-### Novo menu do cliente (13/12/2026, sem commit)
+### Portal do revendedor e venda a vários restaurantes (13/12/2026, sem commit)
+- **Níveis:** plataforma (vê tudo) → revendedor de uma marca (só os restaurantes dessa marca) → restaurante → equipa.
+- **Base** (migração `revenda`): tabela `platform_users` (contas do portal, palavra-passe scrypt); restaurante com estado (activo/suspenso), plano (Essencial/Profissional/Premium, ainda só um rótulo), NIF, contacto e domínio próprio; marca com domínio. Saiu o `theme_id` (os 9 "temas" antigos).
+- **Criar restaurante:** numa transacção cria o restaurante, o dono com PIN de 6 dígitos, o código da cozinha, as mesas com QR aleatórios e, opcionalmente, um menu de exemplo. O PIN e o código só aparecem uma vez (folha de entrega para imprimir, com os QR).
+- **Suspender:** menu, caixa e cozinha respondem "restaurante suspenso"; os dados ficam. Reactivar desfaz.
+- **Endereços:** `{slug}.{domínio da marca}` ou domínio próprio; o menu descobre o restaurante em `GET /resolve?host=`. A API aceita pedidos (CORS) de qualquer endereço que pertença a um restaurante. A caixa e a cozinha continuam a pedir o endereço do restaurante uma vez por aparelho.
+- **App `apps/portal`** (porta 3005): restaurantes com indicadores de 30 dias, novo restaurante, ficha (dados, mesas, QR, PIN, código, suspender), QR para imprimir, contas e domínios das marcas (só plataforma), mudar palavra-passe.
+- **Contas:** em desenvolvimento, `plataforma@mesaviva.local` e `revenda.brasa@mesaviva.local` (palavras-passe em `backend/.portal-accounts.local.json`). Em produção, a primeira conta cria-se com `pnpm portal:user`.
+- **Verificado:** 33 testes (6 novos do portal: criação, segredos só em hash, endereço repetido/reservado, isolamento entre marcas, suspensão, endereços, novo PIN); API do portal ponta a ponta; portal no Edge (entrar → criar → folha de entrega → ficha → QR).
+- **Por decidir:** preço e o que cada plano inclui (hoje o plano não limita nada); cobrança da mensalidade (manual por agora).
+
+### Novo menu do cliente (13/12/2026, commits `8012d50` backend · `45c776b` frontend)
 - **Um só layout para as 9 marcas:** cores, fonte e cantos vêm dos tokens da marca. O pacote antigo dos "9 temas" (`packages/themes`) foi apagado.
 - **Ecrãs** (`apps/menu/src/components`): menu (pesquisa, filtro de alergénios, categorias, destaque AR) → prato (3D / vídeo / foto, opções, pedido especial) → pedido → estado. O "voltar" do telemóvel navega entre ecrãs.
 - **Realidade aumentada:** "Ver na minha mesa" abre a AR nativa do telemóvel (`<model-viewer>` → Scene Viewer / Quick Look). Sem suporte, fica o 3D rodável.
@@ -178,16 +190,16 @@ O produto é revendido como **9 marcas white-label**: o mesmo software, com 9 id
 Decisão (13/12/2026): fazer tudo **menos a facturação AGT**. Pagamento pelo TPA Multicaixa, registado na caixa.
 
 1. **Verificar com PIN:** Painel, Produtos e Ficha (Gerente); ecrã de pagamento TPA; confirmar/recusar pedidos do QR e o aviso "chama o empregado" no salão.
-2. **Testar a AR num telemóvel real** (Android e iPhone) e fazer commit do novo menu.
-3. **Área de configuração do restaurante:** mesas e planta, QR para imprimir (já há endpoints), equipa e PINs, marca. Desenhar primeiro.
-4. **Stock**, com alertas de mínimo.
-5. **Relatórios.**
-6. **Novo ecrã da cozinha (KDS).**
-7. **App do empregado e reservas.**
-8. **Portal do revendedor:** criar restaurantes e escolher a marca, sem programador.
+2. **Testar a AR num telemóvel real** (Android e iPhone).
+3. **Decidir os planos e o preço** e o que cada plano inclui; depois o sistema passa a aplicar os limites.
+4. **Área de configuração do restaurante:** mesas e planta, QR para imprimir (já há endpoints), equipa e PINs, marca. Desenhar primeiro.
+5. **Stock**, com alertas de mínimo.
+6. **Relatórios.**
+7. **Novo ecrã da cozinha (KDS).**
+8. **App do empregado e reservas.**
 9. **Infraestrutura:**
    - média na nuvem;
-   - restaurante identificado pelo domínio;
+   - registar os domínios das marcas, DNS wildcard e certificados HTTPS;
    - deploy (Node, sem Docker), com backups e alertas.
 10. **Piloto** num restaurante real.
 11. **Legal e comercial** (fora do código): contrato, termos, privacidade, preço, suporte.
@@ -203,6 +215,7 @@ Decisão (13/12/2026): fazer tudo **menos a facturação AGT**. Pagamento pelo T
   | Menu | 3000 |
   | KDS | 3002 |
   | POS | 3003 |
+  | Portal do revendedor | 3005 |
 
 - **Credenciais de desenvolvimento** (nunca vão para o git):
   - `backend/.env`;
