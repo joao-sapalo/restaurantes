@@ -26,7 +26,8 @@ O produto é revendido como **9 marcas white-label**: o mesmo software, com 9 id
 | Novo menu do cliente + confirmação do pedido pelo empregado | 🟡 Com commit; falta testar a caixa com PIN e a AR num telemóvel |
 | Propostas visuais das 9 marcas (imagens) | ✅ Pasta `propostas-visuais/` pronta |
 | Separação frontend / backend em 2 repositórios | ✅ Feito: builds, testes e arranque verificados |
-| Portal do revendedor: criar e gerir restaurantes, contas, domínios | 🟡 Programado e testado (API, testes, portal no Edge); sem commit |
+| Portal do revendedor: criar e gerir restaurantes, contas, domínios | ✅ Com commit (`eb38141` backend · `d60295a` frontend) |
+| Definições do restaurante no POS: dados, horário, equipa e PINs, mesas e planta, QR | 🟡 Com commit (`f0254e7` backend · "Definições do restaurante" no frontend); falta o talão impresso e o logótipo no menu |
 | Stock, facturação AGT, relatórios, app do empregado | ⏳ Por fazer |
 
 ---
@@ -58,7 +59,24 @@ O produto é revendido como **9 marcas white-label**: o mesmo software, com 9 id
   - frontend: build de produção das 3 apps;
   - o POS a falar com a API a partir das pastas novas.
 
-### Portal do revendedor e venda a vários restaurantes (13/12/2026, sem commit)
+### Definições do restaurante no POS (13/12/2026, commit `f0254e7` backend · "Definições do restaurante" frontend)
+Desenho aprovado no canvas (fila "Definições"). Menu **Definições** no POS, só para o Dono e o Gerente, com 4 secções:
+- **Restaurante** (`/definicoes`): nome, NIF, telefone, morada, logótipo, horário por dia (pode passar da meia-noite), pagamento por defeito na caixa e mensagem do talão, com pré-visualização do talão.
+  - Fora do horário, o menu QR mostra-se mas a API recusa pedidos ("O restaurante está fechado agora…"). Sem horário = aceita sempre. Hora de Angola (UTC+1).
+  - O ecrã de pagamento passa a abrir na forma escolhida (TPA por defeito).
+- **Equipa** (`/definicoes/equipa`): lista com função, última entrada e "pode entrar"; nova pessoa (Gerente, Caixa, Empregado, Cozinha); editar nome e função; novo PIN.
+  - PIN de 6 dígitos gerado pelo sistema, único na equipa, mostrado uma só vez.
+  - Bloquear alguém ou mudar-lhe a função termina logo a sessão dessa pessoa (o guard confirma na base, com 15 s de cache). Reactivar dá sempre um PIN novo.
+  - O Gerente não mexe no Dono; ninguém se bloqueia a si próprio; não se cria outro Dono.
+- **Mesas e sala** (`/definicoes/mesas`): planta por zona; criar, arrastar (ou mover com as setas), número, nome, lugares, forma (quadrada, redonda, comprida) e zona; zonas novas.
+  - Tirar uma mesa da sala não a apaga (o histórico fica): fica inactiva e o QR deixa de funcionar. Recusado com conta aberta.
+- **QR das mesas** (`/definicoes/qr`): cartões A6 ou autocolantes 8 cm, gerados no aparelho; imprimir todas ou as escolhidas; copiar o link; "Novo código" com confirmação (o QR antigo morre logo).
+- **Base** (migração `definicoes`): restaurante com morada, telefone, logótipo, mensagem do talão, horário (JSON) e pagamento por defeito; equipa com última entrada; mesa com "activa".
+- **API:** `/admin/settings/restaurant` (+ `/logo`), `/admin/settings/staff` (+ `/:id`, `/:id/pin`), `/admin/tables` (criar, editar, `/layout`, tirar, `/:id/rotate-qr`). O `/tenant` público passa a dizer `orderingOpen`, `logoUrl` e `defaultPayment`.
+- **Verificado:** 37 testes (4 novos do horário); 36 verificações da API ponta a ponta num restaurante temporário (já apagado), incluindo a sessão terminada ao bloquear e o QR morto ao tirar a mesa; os 4 ecrãs no Edge (guardar dados, criar pessoa com PIN, arrastar e editar mesa, trocar QR, folha de impressão).
+- **Falta:** testar o carregamento do logótipo; imprimir o talão (a mensagem e os dados já estão guardados, mas o POS ainda não imprime talões); mostrar o logótipo e o aviso "fechado" no topo do menu QR (hoje o cliente só vê o aviso ao enviar o pedido); a taxa de serviço do desenho ficou de fora por agora (mexe no cálculo das contas).
+
+### Portal do revendedor e venda a vários restaurantes (13/12/2026, commits `eb38141` backend · `d60295a` frontend)
 - **Níveis:** plataforma (vê tudo) → revendedor de uma marca (só os restaurantes dessa marca) → restaurante → equipa.
 - **Base** (migração `revenda`): tabela `platform_users` (contas do portal, palavra-passe scrypt); restaurante com estado (activo/suspenso), plano (Essencial/Profissional/Premium, ainda só um rótulo), NIF, contacto e domínio próprio; marca com domínio. Saiu o `theme_id` (os 9 "temas" antigos).
 - **Criar restaurante:** numa transacção cria o restaurante, o dono com PIN de 6 dígitos, o código da cozinha, as mesas com QR aleatórios e, opcionalmente, um menu de exemplo. O PIN e o código só aparecem uma vez (folha de entrega para imprimir, com os QR).
@@ -160,6 +178,7 @@ O produto é revendido como **9 marcas white-label**: o mesmo software, com 9 id
 - Painel.
 - Produtos e ficha do produto.
 - Menu do cliente: menu, prato, AR, pedido e estado do pedido.
+- Definições: restaurante, equipa e PINs, mesas e sala, QR das mesas.
 
 **As 9 marcas:**
 
@@ -192,7 +211,7 @@ Decisão (13/12/2026): fazer tudo **menos a facturação AGT**. Pagamento pelo T
 1. **Verificar com PIN:** Painel, Produtos e Ficha (Gerente); ecrã de pagamento TPA; confirmar/recusar pedidos do QR e o aviso "chama o empregado" no salão.
 2. **Testar a AR num telemóvel real** (Android e iPhone).
 3. **Decidir os planos e o preço** e o que cada plano inclui; depois o sistema passa a aplicar os limites.
-4. **Área de configuração do restaurante:** mesas e planta, QR para imprimir (já há endpoints), equipa e PINs, marca. Desenhar primeiro.
+4. **Completar as Definições:** imprimir o talão, logótipo e aviso "fechado" no menu QR, taxa de serviço.
 5. **Stock**, com alertas de mínimo.
 6. **Relatórios.**
 7. **Novo ecrã da cozinha (KDS).**

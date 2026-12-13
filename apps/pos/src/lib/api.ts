@@ -58,6 +58,23 @@ export interface ProductDetail extends Omit<ProductInput, 'code'> { id: string; 
 export type MediaKind = 'photo' | 'video' | 'model';
 /** Alergénios que a API aceita (chaves em minúsculas, como chegam ao menu). */
 export const ALLERGENS = ['glúten', 'leite', 'ovo', 'amendoim', 'frutos de casca rija', 'peixe', 'marisco', 'soja', 'sésamo', 'mostarda', 'aipo', 'sulfitos'];
+// ---------- definições (dono e gerente) ----------
+export type DayHours = { open: string; close: string } | null;
+export interface OpeningHours { days: DayHours[] }
+export interface RestaurantSettings {
+  name: string; nif: string | null; phone: string | null; address: string | null; logoUrl: string | null; receiptFooter: string | null;
+  openingHours: OpeningHours | null; defaultPayment: PaymentMethod; plan: string; menuUrl: string; openNow: boolean;
+}
+export type RestaurantInput = Pick<RestaurantSettings, 'name' | 'nif' | 'phone' | 'address' | 'receiptFooter' | 'openingHours' | 'defaultPayment'>;
+export interface StaffMember { id: string; name: string; role: Role; active: boolean; createdAt: string; lastLoginAt: string | null; isMe: boolean }
+export type TableShape = 'RECT' | 'ROUND';
+export interface AdminTable {
+  id: string; number: number; label: string; zone: string; seats: number; shape: TableShape;
+  x: number; y: number; w: number; h: number; token: string; url: string; hasOpenTab: boolean;
+}
+export type TableInput = Partial<Pick<AdminTable, 'number' | 'label' | 'zone' | 'seats' | 'shape' | 'x' | 'y' | 'w' | 'h'>>;
+export const ROLE_LABEL: Record<Role, string> = { OWNER: 'Dono', MANAGER: 'Gerente', CASHIER: 'Caixa', WAITER: 'Empregado', KITCHEN: 'Cozinha' };
+
 export const canManage = (role?: Role) => role === 'OWNER' || role === 'MANAGER';
 
 export class SessionExpired extends Error {}
@@ -98,7 +115,7 @@ async function call<T>(path: string, init: RequestInit & { tenant?: string; auth
 }
 
 export const api = {
-  tenant: (tenant: string) => call<{ slug: string; name: string; brand: { slug: string; name: string; tokens: BrandTokens } | null }>('/tenant', { tenant, auth: false }),
+  tenant: (tenant: string) => call<{ slug: string; name: string; brand: { slug: string; name: string; tokens: BrandTokens } | null; logoUrl: string | null; orderingOpen: boolean; defaultPayment: PaymentMethod }>('/tenant', { tenant, auth: false }),
   login: (tenant: string, pin: string) =>
     call<{ token: string; staff: Session['staff'] }>('/auth/pin', { method: 'POST', tenant, auth: false, body: JSON.stringify({ pin }) }),
   floor: () => call<{ zones: string[]; tables: FloorTable[] }>('/pos/floor'),
@@ -129,6 +146,26 @@ export const api = {
     return call<{ slot: keyof ProductMedia; url: string; size: number }>(`/admin/products/${id}/media/${kind}`, { method: 'POST', body: form });
   },
   removeMedia: (id: string, kind: MediaKind) => call(`/admin/products/${id}/media/${kind}`, { method: 'DELETE' }),
+  // definições
+  restaurant: () => call<RestaurantSettings>('/admin/settings/restaurant'),
+  saveRestaurant: (r: RestaurantInput) => call<{ ok: true; openNow: boolean }>('/admin/settings/restaurant', { method: 'PUT', body: JSON.stringify(r) }),
+  uploadLogo: (file: File) => {
+    const form = new FormData();
+    form.append('file', file);
+    return call<{ logoUrl: string }>('/admin/settings/restaurant/logo', { method: 'POST', body: form });
+  },
+  removeLogo: () => call('/admin/settings/restaurant/logo', { method: 'DELETE' }),
+  staff: () => call<StaffMember[]>('/admin/settings/staff'),
+  createStaff: (name: string, role: Role) => call<{ staff: { id: string; name: string; role: Role }; pin: string }>('/admin/settings/staff', { method: 'POST', body: JSON.stringify({ name, role }) }),
+  patchStaff: (id: string, p: { name?: string; role?: Role; active?: boolean }) =>
+    call<{ staff: { id: string; name: string; role: Role; active: boolean }; pin: string | null }>(`/admin/settings/staff/${id}`, { method: 'PATCH', body: JSON.stringify(p) }),
+  resetStaffPin: (id: string) => call<{ pin: string }>(`/admin/settings/staff/${id}/pin`, { method: 'POST' }),
+  adminTables: () => call<AdminTable[]>('/admin/tables'),
+  createTable: (t: TableInput & { zone: string }) => call<AdminTable>('/admin/tables', { method: 'POST', body: JSON.stringify(t) }),
+  updateTable: (id: string, t: TableInput) => call(`/admin/tables/${id}`, { method: 'PATCH', body: JSON.stringify(t) }),
+  saveLayout: (tables: Array<{ id: string; x: number; y: number }>) => call('/admin/tables/layout', { method: 'PUT', body: JSON.stringify({ tables }) }),
+  removeTable: (id: string) => call(`/admin/tables/${id}`, { method: 'DELETE' }),
+  rotateQr: (id: string) => call<{ id: string; token: string; url: string }>(`/admin/tables/${id}/rotate-qr`, { method: 'POST' }),
 };
 
 // ---------- tempo real ----------

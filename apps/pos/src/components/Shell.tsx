@@ -18,6 +18,7 @@ const NAV: NavItem[] = [
   { key: 'produtos', label: 'Produtos', icon: 'products', href: '/produtos', managers: true },
   { key: 'stock', label: 'Stock', icon: 'stock' },
   { key: 'relatorios', label: 'Relatórios', icon: 'reports' },
+  { key: 'definicoes', label: 'Definições', icon: 'settings', href: '/definicoes', managers: true },
 ];
 
 /** Estrutura comum: barra lateral da marca + barra de topo + conteúdo. */

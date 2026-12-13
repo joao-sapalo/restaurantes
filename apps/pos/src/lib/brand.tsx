@@ -1,8 +1,8 @@
 'use client';
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import { api, type BrandTokens } from './api';
+import { api, type BrandTokens, type PaymentMethod } from './api';
 
-interface BrandState { restaurant: string; brandName: string; glyph: string; load(tenant: string): Promise<boolean> }
+interface BrandState { restaurant: string; brandName: string; glyph: string; defaultPayment: PaymentMethod; load(tenant: string): Promise<boolean> }
 const BrandContext = createContext<BrandState | null>(null);
 
 const VARS: Array<[keyof BrandTokens, string]> = [
@@ -29,17 +29,17 @@ function apply(tokens: BrandTokens) {
 }
 
 export function BrandProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState({ restaurant: '', brandName: '', glyph: '' });
+  const [state, setState] = useState({ restaurant: '', brandName: '', glyph: '', defaultPayment: 'CARD_TPA' as PaymentMethod });
 
   const load = useCallback(async (tenant: string) => {
     try {
       const t = await api.tenant(tenant);
       if (t.brand) apply(t.brand.tokens);
-      setState({ restaurant: t.name, brandName: t.brand?.name ?? '', glyph: t.brand?.tokens.glyph ?? '' });
+      setState({ restaurant: t.name, brandName: t.brand?.name ?? '', glyph: t.brand?.tokens.glyph ?? '', defaultPayment: t.defaultPayment ?? 'CARD_TPA' });
       localStorage.setItem('pos.tenant', tenant);
       return true;
     } catch {
-      setState({ restaurant: '', brandName: '', glyph: '' });
+      setState({ restaurant: '', brandName: '', glyph: '', defaultPayment: 'CARD_TPA' });
       return false;
     }
   }, []);

@@ -3,6 +3,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, kz, since, type PaymentMethod, type TableDetail } from '../../../../lib/api';
 import { useNow, useSession } from '../../../../lib/session';
+import { useBrand } from '../../../../lib/brand';
 import { Shell, Toast } from '../../../../components/Shell';
 import { Icon, type IconName } from '../../../../components/icons';
 
@@ -29,7 +30,10 @@ export default function PagamentoPage() {
   const { session, handleError } = useSession();
   const now = useNow();
   const [detail, setDetail] = useState<TableDetail | null>(null);
-  const [method, setMethod] = useState<PaymentMethod>('CARD_TPA');
+  const brand = useBrand();
+  // Forma de pagamento por defeito: a que o restaurante escolheu nas Definições (TPA se nada for dito)
+  const [chosen, setMethod] = useState<PaymentMethod | null>(null);
+  const method = chosen ?? brand.defaultPayment;
   const [reference, setReference] = useState('');
   const [split, setSplit] = useState<Split>('ALL');
   const [parts, setParts] = useState(2);
