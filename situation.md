@@ -62,7 +62,7 @@ O produto é revendido como **9 marcas white-label**: o mesmo software, com 9 id
   - frontend: build de produção das 3 apps;
   - o POS a falar com a API a partir das pastas novas.
 
-### Montra imersiva (14/12/2026, sem commit)
+### Montra imersiva (14/12/2026, commit `31b115d` backend · "Montra imersiva" frontend)
 Feita a partir do guia `COMO_USAR_NO_MEU_SITE.md` e das fotos de `restaurante-img/`. Desenho aprovado no protótipo `propostas-visuais/montra-imersiva/` (página privada nos artefactos).
 - **O que é:** a página de apresentação do restaurante, na raiz do endereço do menu (em local: `localhost:3000/?r=<restaurante>`). Ao rolar, a câmara viaja entre as fotos das cenas, com cartões, polaroids dos pratos, letras gigantes, partículas e, no Réveillon, contagem decrescente e fogo de artifício. Depois vêm o anel 3D com os pratos do menu que têm foto, as datas com preço e a reserva pelo WhatsApp.
 - **Motor:** escrito de raiz, sem bibliotecas, em `apps/menu/src/immersive/engine.ts`. Os estilos estão em `immersive.css` e ficam todos dentro de `.im`. Desmonta-se sozinho (React). Com "reduzir movimento" ou `?static` mostra as cenas sem animação.
