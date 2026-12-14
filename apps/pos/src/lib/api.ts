@@ -63,6 +63,19 @@ export const ALLERGENS = ['glúten', 'leite', 'ovo', 'amendoim', 'frutos de casc
 // ---------- definições (dono e gerente) ----------
 export type DayHours = { open: string; close: string } | null;
 export interface OpeningHours { days: DayHours[] }
+// ---------- montra imersiva ----------
+export type ShowcaseTheme = 'NONE' | 'NATAL' | 'REVEILLON' | 'FESTAS';
+export type SceneMove = 'in' | 'left' | 'right' | 'up';
+export interface ShowcaseScene {
+  id: string; imageUrl: string; label: string; kicker: string | null; title: string; body: string | null;
+  move: SceneMove; side: 'l' | 'r'; cta: string | null; lines: Array<{ label: string; value: string }>;
+}
+export interface ShowcaseEvent { date: string; name: string; price: string | null; body: string | null }
+export interface Showcase {
+  enabled: boolean; theme: ShowcaseTheme; whatsapp: string | null; hours: string | null;
+  scenes: ShowcaseScene[]; events: ShowcaseEvent[];
+}
+
 export interface RestaurantSettings {
   name: string; nif: string | null; phone: string | null; address: string | null; logoUrl: string | null; receiptFooter: string | null;
   openingHours: OpeningHours | null; defaultPayment: PaymentMethod; serviceRate: number; plan: string; menuUrl: string; openNow: boolean;
@@ -202,6 +215,13 @@ export const api = {
     return call<{ logoUrl: string }>('/admin/settings/restaurant/logo', { method: 'POST', body: form });
   },
   removeLogo: () => call('/admin/settings/restaurant/logo', { method: 'DELETE' }),
+  showcase: () => call<{ showcase: Showcase; url: string; address: string | null }>('/admin/settings/showcase'),
+  saveShowcase: (s: Showcase) => call<{ ok: true; enabled: boolean }>('/admin/settings/showcase', { method: 'PUT', body: JSON.stringify(s) }),
+  uploadShowcasePhoto: (file: File) => {
+    const form = new FormData();
+    form.append('file', file);
+    return call<{ imageUrl: string }>('/admin/settings/showcase/photo', { method: 'POST', body: form });
+  },
   staff: () => call<StaffMember[]>('/admin/settings/staff'),
   createStaff: (name: string, role: Role) => call<{ staff: { id: string; name: string; role: Role }; pin: string }>('/admin/settings/staff', { method: 'POST', body: JSON.stringify({ name, role }) }),
   patchStaff: (id: string, p: { name?: string; role?: Role; active?: boolean }) =>

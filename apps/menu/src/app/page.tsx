@@ -1,8 +1,79 @@
+import type { Metadata } from 'next';
+import { headers } from 'next/headers';
+import { cache } from 'react';
+import { ShowcaseView, type ShowcaseData } from '../immersive/ShowcaseView';
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+const isLocal = (host: string) => /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(host);
+type Search = Promise<{ r?: string }>;
+
+/** Endereço → restaurante (em local, ?r=slug). */
+async function tenantFor(search: Search): Promise<string | null> {
+  const host = (await headers()).get('host') ?? '';
+  if (isLocal(host)) return (await search).r ?? null;
+  try {
+    const r = await fetch(`${API_URL}/resolve?host=${encodeURIComponent(host)}`, { next: { revalidate: 60 } });
+    return r.ok ? ((await r.json()) as { slug: string }).slug : null;
+  } catch {
+    return null;
+  }
+}
+
+/** A montra publicada do restaurante (null se não tiver). Pedida uma vez por visita. */
+const loadShowcase = cache(async (tenant: string): Promise<ShowcaseData | null> => {
+  try {
+    const r = await fetch(`${API_URL}/showcase`, { headers: { 'x-tenant': tenant }, next: { revalidate: 60 } });
+    return r.ok ? ((await r.json()) as ShowcaseData) : null;
+  } catch {
+    return null;
+  }
+});
+
+export async function generateMetadata({ searchParams }: { searchParams: Search }): Promise<Metadata> {
+  const tenant = await tenantFor(searchParams);
+  const s = tenant ? await loadShowcase(tenant) : null;
+  if (!s) return { title: 'Menu' };
+  const first = s.scenes[0];
+  return {
+    title: s.name,
+    description: first?.body ?? first?.title ?? `${s.name}: reservas pelo WhatsApp.`,
+    openGraph: { title: s.name, description: first?.title, images: first ? [first.imageUrl] : [] },
+  };
+}
+
+/**
+ * Raiz do endereço do restaurante: a montra imersiva, se estiver publicada.
+ * Quem lê o QR da mesa vai directo para /t/{token} (o menu), por isso aqui fica a apresentação.
+ */
+export default async function Home({ searchParams }: { searchParams: Search }) {
+  const host = (await headers()).get('host') ?? '';
+  const tenant = await tenantFor(searchParams);
+  const s = tenant ? await loadShowcase(tenant) : null;
+  if (s) {
+    const ld = {
+      '@context': 'https://schema.org', '@type': 'Restaurant', name: s.name, acceptsReservations: 'True',
+      image: s.scenes.map((x) => x.imageUrl).slice(0, 3),
+      ...(s.address ? { address: s.address } : {}),
+      ...(s.whatsapp ? { telephone: `+${s.whatsapp}` } : {}),
+    };
+    return (
+      <>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, '\\u003c') }} />
+        <ShowcaseView data={s} />
+      </>
+    );
+  }
+  if (!isLocal(host)) {
+    return <p className="mv-center">Para ver o menu, leia o QR da sua mesa.</p>;
+  }
+  return <DevIndex />;
+}
+
 /**
  * Página de desenvolvimento. Os QR das mesas têm tokens aleatórios (impossíveis de adivinhar),
  * por isso não há links fixos aqui: o seed do backend escreve-os num ficheiro local.
  */
-export default function DevIndex() {
+function DevIndex() {
   return (
     <main style={{ fontFamily: 'system-ui, sans-serif', padding: 32, maxWidth: 620, lineHeight: 1.5 }}>
       <h1>MesaViva: ambiente local</h1>
@@ -11,7 +82,10 @@ export default function DevIndex() {
         Os links de todas as mesas estão em <code>backend/.qr-links.local.json</code>, criado pelo <code>pnpm db:seed</code>.
         Cada link é o que o QR impresso na mesa contém (<code>/t/&lt;token&gt;?r=&lt;restaurante&gt;</code>).
       </p>
-      <p>O menu usa as cores da marca do restaurante. Em produção, o gerente vê e renova os QR das mesas na área de gestão.</p>
+      <h2>Montra imersiva</h2>
+      <p>
+        Em produção abre na raiz do endereço do restaurante. Aqui: <code>/?r=&lt;restaurante&gt;</code> (só depois de publicada nas Definições do POS).
+      </p>
     </main>
   );
 }

@@ -21,6 +21,8 @@ export interface Restaurant {
   logoUrl?: string | null;
   /** false fora do horário: o menu mostra-se, mas não se enviam pedidos */
   orderingOpen?: boolean;
+  /** Tem montra imersiva publicada (página de apresentação na raiz do endereço) */
+  showcase?: boolean;
 }
 export interface DishMedia {
   imageUrl: string;

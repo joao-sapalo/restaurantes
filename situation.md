@@ -30,6 +30,7 @@ O produto é revendido como **9 marcas white-label**: o mesmo software, com 9 id
 | Definições do restaurante no POS: dados, horário, equipa e PINs, mesas e planta, QR | ✅ Com commit (`f0254e7` backend · `19e7d03` frontend) |
 | Definições completas: taxa de serviço, talão impresso, logótipo e aviso "fechado" no menu QR | ✅ Com commit (`15a6067` backend · "Talão impresso" no frontend) |
 | Stock: artigos, receitas, desconto automático, quebras e contagens | ✅ Com commit (`1eb3c36` backend · "Stock" no frontend) |
+| Montra imersiva: página de apresentação 3D do restaurante, com editor no POS | ✅ Com commit (`31b115d` backend · "Montra imersiva" no frontend) |
 | Facturação AGT, relatórios, app do empregado | ⏳ Por fazer |
 
 ---
@@ -60,6 +61,22 @@ O produto é revendido como **9 marcas white-label**: o mesmo software, com 9 id
   - backend: tipos, build, 16 testes (incluindo o RLS) e a versão compilada a responder;
   - frontend: build de produção das 3 apps;
   - o POS a falar com a API a partir das pastas novas.
+
+### Montra imersiva (14/12/2026, sem commit)
+Feita a partir do guia `COMO_USAR_NO_MEU_SITE.md` e das fotos de `restaurante-img/`. Desenho aprovado no protótipo `propostas-visuais/montra-imersiva/` (página privada nos artefactos).
+- **O que é:** a página de apresentação do restaurante, na raiz do endereço do menu (em local: `localhost:3000/?r=<restaurante>`). Ao rolar, a câmara viaja entre as fotos das cenas, com cartões, polaroids dos pratos, letras gigantes, partículas e, no Réveillon, contagem decrescente e fogo de artifício. Depois vêm o anel 3D com os pratos do menu que têm foto, as datas com preço e a reserva pelo WhatsApp.
+- **Motor:** escrito de raiz, sem bibliotecas, em `apps/menu/src/immersive/engine.ts`. Os estilos estão em `immersive.css` e ficam todos dentro de `.im`. Desmonta-se sozinho (React). Com "reduzir movimento" ou `?static` mostra as cenas sem animação.
+- **Editor no POS** (`/definicoes/montra`): publicar ou deixar em rascunho, tema (Sem tema, Natal, Réveillon, Natal e Réveillon), WhatsApp, horário, 2 a 10 cenas (foto, títulos, texto, até 3 linhas de preço, entrada da câmara, lado do cartão, botão de reserva, ordem) e até 6 datas com preço.
+- **API:** coluna `tenants.showcase` (JSON validado por `showcase-schema.ts`), migração `20261214120000_showcase`.
+  - `GET /showcase` é público: 404 sem montra publicada.
+  - `GET|PUT /admin/settings/showcase` e `POST /admin/settings/showcase/photo` são só para o dono e o gerente.
+  - As fotos têm de ser carregadas no próprio restaurante. As que deixam de ser usadas são apagadas.
+  - `/tenant` diz se há montra.
+- **Menu QR:** quando há montra, aparece a ligação "Conhecer o restaurante" ao lado do nome da mesa.
+- **Testes:**
+  - backend: 50 testes (4 da montra) e 20 verificações ponta a ponta;
+  - fotos no Edge em computador e telemóvel, e no modo sem animação;
+  - no editor: guardar e aviso de erro.
 
 ### Stock (13/12/2026, commit `1eb3c36` backend · "Stock" frontend)
 Feito como no desenho aprovado (canvas, 3 quadros "Stock").
@@ -265,6 +282,7 @@ Decisão (13/12/2026): fazer tudo **menos a facturação AGT**. Pagamento pelo T
 3. **Decidir os planos e o preço** e o que cada plano inclui; depois o sistema passa a aplicar os limites.
 4. ~~Completar as Definições~~ (feito). Falta confirmar com o contabilista se a taxa de serviço leva IVA.
 5. ~~Stock~~ (feito). Depois: descontar as opções dos pratos e deixar a cozinha registar quebras.
+5b. ~~Montra imersiva~~ (feita). Depois: comprimir as fotos ao carregar (hoje aceitam-se até 5 MB) e guardar as reservas no POS em vez de só WhatsApp.
 6. **Relatórios.**
 7. **Novo ecrã da cozinha (KDS).**
 8. **App do empregado e reservas.**

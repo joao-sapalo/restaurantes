@@ -25,6 +25,11 @@ interface Props {
   flash: (msg: string) => void;
 }
 
+/** A montra fica na raiz do endereço do restaurante (em local, /?r=slug). */
+function showcaseHref(slug: string) {
+  return /^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location.hostname) ? `/?r=${encodeURIComponent(slug)}` : '/';
+}
+
 export function MenuScreen({ restaurant, tokens, tableLabel, menu, session, waiterCalled, onOpenDish, onCart, onStatus, onCallWaiter, flash }: Props) {
   const cart = useCart();
   const [catId, setCatId] = useState<string | null>(null);
@@ -63,7 +68,10 @@ export function MenuScreen({ restaurant, tokens, tableLabel, menu, session, wait
           : <span className="mv-logo"><Icon path={tokens.glyph} size={22} stroke={2.2} /></span>}
         <div className="mv-head__text">
           <h1 className="mv-head__title">{restaurant.name}</h1>
-          <span className="mv-head__sub">{tableLabel}</span>
+          <span className="mv-head__sub">
+            {tableLabel}
+            {restaurant.showcase ? <> · <a className="mv-head__link" href={showcaseHref(restaurant.slug)}>Conhecer o restaurante</a></> : null}
+          </span>
         </div>
         <button type="button" className="mv-pill" onClick={onCallWaiter} aria-pressed={waiterCalled} aria-label={waiterCalled ? 'Empregado a caminho' : 'Chamar empregado'}>
           <Icon name="bell" /> {waiterCalled ? 'A caminho' : 'Empregado'}
