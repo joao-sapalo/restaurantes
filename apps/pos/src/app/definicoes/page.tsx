@@ -2,13 +2,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SettingsFrame } from '../../components/SettingsFrame';
 import { Toast } from '../../components/Shell';
-import { api, canManage, type DayHours, type PaymentMethod, type RestaurantInput, type RestaurantSettings } from '../../lib/api';
+import { api, canManage, PAYMENT_LABEL, PAYMENT_METHODS, type DayHours, type PaymentMethod, type RestaurantInput, type RestaurantSettings } from '../../lib/api';
 import { useBrand } from '../../lib/brand';
 import { useSession } from '../../lib/session';
 
 const DAYS = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
 const DEFAULT_DAY = { open: '11:00', close: '23:00' };
-const PAYMENTS: Array<[PaymentMethod, string]> = [['CARD_TPA', 'TPA (Multicaixa)'], ['CASH', 'Numerário'], ['MULTICAIXA_EXPRESS', 'Multicaixa Express'], ['TRANSFER', 'Transferência']];
+const PAYMENTS: Array<[PaymentMethod, string]> = PAYMENT_METHODS.map((m) => [m, PAYMENT_LABEL[m]]);
 
 type Form = RestaurantInput;
 const toForm = (r: RestaurantSettings): Form => ({

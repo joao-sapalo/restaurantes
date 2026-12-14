@@ -1,7 +1,7 @@
 'use client';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { api, ApiError, lastTenant, setSession } from '../../lib/api';
+import { api, ApiError, homeFor, lastTenant, setSession } from '../../lib/api';
 import { useBrand } from '../../lib/brand';
 import { Icon } from '../../components/icons';
 
@@ -24,7 +24,9 @@ export default function LoginPage() {
     try {
       const r = await api.login(tenant, code);
       setSession({ tenant, token: r.token, staff: r.staff });
-      router.replace('/salao');
+      const home = homeFor(r.staff.role);
+      if (home.startsWith('http')) window.location.assign(home);
+      else router.replace(home);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Sem ligação ao servidor.');
       setPin('');

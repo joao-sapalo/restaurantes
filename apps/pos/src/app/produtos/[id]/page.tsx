@@ -174,7 +174,7 @@ export default function ProdutoFichaPage() {
 
   const catName = categories.find((c) => c.id === form?.categoryId)?.name ?? '';
   const subtitle = isNew
-    ? 'Novo produto'
+    ? 'Preencha o nome, a categoria e o preço. A foto, o vídeo e o 3D carregam-se depois de criar.'
     : product
       ? [catName, product.code, product.updatedBy ? `alterado por ${product.updatedBy}, ${when(product.updatedAt)}` : `alterado ${when(product.updatedAt)}`].filter(Boolean).join(' · ')
       : 'A carregar…';

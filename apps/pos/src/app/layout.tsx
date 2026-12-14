@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
+import { AppFrame } from '../components/AppFrame';
 import { BrandProvider } from '../lib/brand';
 import './globals.css';
 
@@ -10,7 +11,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="pt">
       <body>
-        <BrandProvider>{children}</BrandProvider>
+        <BrandProvider>
+          <AppFrame>{children}</AppFrame>
+        </BrandProvider>
       </body>
     </html>
   );

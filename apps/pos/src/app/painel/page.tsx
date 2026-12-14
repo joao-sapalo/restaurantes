@@ -293,7 +293,9 @@ function SalesChart({ data, hover, setHover }: { data: Dashboard; hover: number 
   const ticks = Array.from({ length: Math.round(max / step) + 1 }, (_, i) => i * step);
   const left = (i: number) => ((i + 0.5) / n) * 100;
   const best = current.reduce<number>((b, v, i) => (v != null && v > (current[b] ?? -1) ? i : b), 0);
-  const active = hover ?? best;
+  // Sem vendas em nenhum dos dois períodos não há "melhor" momento: a caixa só aparece ao passar o rato
+  const empty = values.every((v) => v === 0);
+  const active = hover ?? (empty ? -1 : best);
   const onRight = left(active) < 70;
   const every = n > 16 ? 5 : n > 8 ? 2 : 1;
   const lastPrev = previous.length - 1;
@@ -338,14 +340,14 @@ function SalesChart({ data, hover, setHover }: { data: Dashboard; hover: number 
           />
         </svg>
         {lastPrev >= 0 && <span className="chart__dot" style={{ left: `${left(lastPrev)}%`, bottom: `${(previous[lastPrev] / max) * 100}%` }} />}
-        <div
+        {active >= 0 && <div
           className="chart__tip" role="status"
           style={{ left: `${left(active) + (onRight ? 50 : -50) / n}%`, transform: onRight ? 'translateX(6px)' : 'translateX(calc(-100% - 6px))' }}
         >
           <strong>{labels[active]}</strong>
           <span><i><span className="swatch-bar" style={{ width: 8, height: 8 }} />{data.labels.current}</i><b>{current[active] == null ? '—' : kz(current[active]!)}</b></span>
           <span><i><span className="swatch-line" style={{ width: 10 }} />{data.labels.previous}</i><b>{kz(previous[active])}</b></span>
-        </div>
+        </div>}
       </div>
       <div className="chart__x" aria-hidden="true">
         {labels.map((l, i) => (i % every === 0 ? <span key={i} style={{ left: `${left(i)}%` }}>{l}</span> : null))}

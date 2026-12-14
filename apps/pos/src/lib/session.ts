@@ -1,18 +1,34 @@
 'use client';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
-import { clearSession, getSession, SessionExpired, type Session } from './api';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { clearSession, getSession, SESSION_EVENT, SessionExpired, type Session } from './api';
+
+function subscribe(onChange: () => void) {
+  window.addEventListener(SESSION_EVENT, onChange);
+  window.addEventListener('storage', onChange); // outro separador entrou ou saiu
+  return () => {
+    window.removeEventListener(SESSION_EVENT, onChange);
+    window.removeEventListener('storage', onChange);
+  };
+}
+
+/**
+ * Sessão actual, lida do armazenamento local e partilhada por toda a app.
+ * Ao mudar de ecrã já está disponível no primeiro render (sem ecrã em branco nem novo pedido).
+ * No servidor e na hidratação é null; depois passa a ser a real.
+ */
+export function useCurrentSession(): Session | null {
+  return useSyncExternalStore(subscribe, getSession, () => null);
+}
 
 /** Exige sessão iniciada; sem ela (ou quando expira) volta ao ecrã de PIN. */
 export function useSession() {
   const router = useRouter();
-  const [session, setSession] = useState<Session | null>(null);
+  const session = useCurrentSession();
 
   useEffect(() => {
-    const s = getSession();
-    if (!s) router.replace('/login');
-    else setSession(s);
-  }, [router]);
+    if (!getSession()) router.replace('/login');
+  }, [router, session]);
 
   const logout = useCallback(() => {
     clearSession();
@@ -23,6 +39,7 @@ export function useSession() {
   const handleError = useCallback(
     (e: unknown): string => {
       if (e instanceof SessionExpired) {
+        clearSession();
         router.replace('/login');
         return '';
       }

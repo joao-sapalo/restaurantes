@@ -63,6 +63,30 @@ export const ALLERGENS = ['glúten', 'leite', 'ovo', 'amendoim', 'frutos de casc
 // ---------- definições (dono e gerente) ----------
 export type DayHours = { open: string; close: string } | null;
 export interface OpeningHours { days: DayHours[] }
+// ---------- pedidos, caixa e relatórios ----------
+export type OrderStatus = 'PENDING_CONFIRMATION' | 'CONFIRMED' | 'IN_PREPARATION' | 'READY' | 'SERVED' | 'CANCELLED';
+export interface LiveOrder {
+  id: string; status: OrderStatus; createdAt: string; confirmedAt: string | null; readyAt: string | null;
+  table: { id: string; label: string }; total: number;
+  items: Array<{ id: string; name: string; quantity: number; notes: string | null; options: string[] }>;
+}
+export interface CashDay {
+  date: string; received: number; sales: number; change: number; closedTabs: number; avgTicket: number;
+  byMethod: Array<{ method: PaymentMethod; amount: number; count: number }>;
+  payments: Array<{ id: string; at: string; method: PaymentMethod; amount: number; received: number | null; change: number | null; reference: string | null; tabId: string; table: string; staff: string }>;
+  openTabs: Array<{ tabId: string; table: { id: string; label: string }; openedAt: string; billRequested: boolean; total: number; paid: number; due: number }>;
+  openDue: number;
+}
+export interface SalesReport {
+  from: string; to: string;
+  totals: { sales: number; received: number; orders: number; tickets: number; avgTicket: number; cancelledOrders: number; cancelledAmount: number };
+  days: Array<{ date: string; sales: number; orders: number; tickets: number; received: number }>;
+  products: Array<{ name: string; category: string; qty: number; amount: number }>;
+  categories: Array<{ name: string; qty: number; amount: number }>;
+  methods: Array<{ method: PaymentMethod; amount: number; count: number }>;
+  staff: Array<{ name: string; amount: number; tabs: number }>;
+}
+
 // ---------- montra imersiva ----------
 export type ShowcaseTheme = 'NONE' | 'NATAL' | 'REVEILLON' | 'FESTAS';
 export type SceneMove = 'in' | 'left' | 'right' | 'up';
@@ -101,21 +125,40 @@ export type TableInput = Partial<Pick<AdminTable, 'number' | 'label' | 'zone' | 
 export const ROLE_LABEL: Record<Role, string> = { OWNER: 'Dono', MANAGER: 'Gerente', CASHIER: 'Caixa', WAITER: 'Empregado', KITCHEN: 'Cozinha' };
 
 export const canManage = (role?: Role) => role === 'OWNER' || role === 'MANAGER';
+/** Primeiro ecrã de cada função depois de entrar. A cozinha usa o seu próprio ecrã (KDS). */
+export const KDS_URL = process.env.NEXT_PUBLIC_KDS_URL ?? 'http://localhost:3002';
+export const homeFor = (role?: Role) => (role === 'KITCHEN' ? KDS_URL : canManage(role) ? '/painel' : '/salao');
 
 export class SessionExpired extends Error {}
 export class ApiError extends Error {}
 
 // ---------- sessão ----------
+/** Evento que avisa a app de que a sessão mudou (entrar, sair). Entre separadores usa-se o evento "storage". */
+export const SESSION_EVENT = 'pos:session';
+let cachedRaw: string | null | undefined;
+let cached: Session | null = null;
+/** Sessão guardada. Devolve sempre o mesmo objecto enquanto não mudar (para o useSyncExternalStore). */
 export function getSession(): Session | null {
   if (typeof window === 'undefined') return null;
-  try {
-    return JSON.parse(localStorage.getItem(SESSION_KEY) ?? 'null');
-  } catch {
-    return null;
+  const raw = localStorage.getItem(SESSION_KEY);
+  if (raw !== cachedRaw) {
+    cachedRaw = raw;
+    try {
+      cached = JSON.parse(raw ?? 'null');
+    } catch {
+      cached = null;
+    }
   }
+  return cached;
 }
-export function setSession(s: Session) { localStorage.setItem(SESSION_KEY, JSON.stringify(s)); }
-export function clearSession() { localStorage.removeItem(SESSION_KEY); }
+export function setSession(s: Session) {
+  localStorage.setItem(SESSION_KEY, JSON.stringify(s));
+  window.dispatchEvent(new Event(SESSION_EVENT));
+}
+export function clearSession() {
+  localStorage.removeItem(SESSION_KEY);
+  window.dispatchEvent(new Event(SESSION_EVENT));
+}
 export function lastTenant(): string { return getSession()?.tenant ?? localStorage.getItem('pos.tenant') ?? 'demo'; }
 
 // ---------- HTTP ----------
@@ -206,6 +249,10 @@ export const api = {
     return call<{ slot: keyof ProductMedia; url: string; size: number }>(`/admin/products/${id}/media/${kind}`, { method: 'POST', body: form });
   },
   removeMedia: (id: string, kind: MediaKind) => call(`/admin/products/${id}/media/${kind}`, { method: 'DELETE' }),
+  // pedidos, caixa, relatórios
+  orders: (view: 'active' | 'today') => call<LiveOrder[]>(`/pos/orders?view=${view}`),
+  cash: (date?: string) => call<CashDay>(`/pos/cash${date ? `?date=${date}` : ''}`),
+  report: (from: string, to: string) => call<SalesReport>(`/admin/reports?from=${from}&to=${to}`),
   // definições
   restaurant: () => call<RestaurantSettings>('/admin/settings/restaurant'),
   saveRestaurant: (r: RestaurantInput) => call<{ ok: true; openNow: boolean }>('/admin/settings/restaurant', { method: 'PUT', body: JSON.stringify(r) }),
@@ -254,11 +301,20 @@ export const api = {
 };
 
 // ---------- tempo real ----------
-/** Lê o stream SSE com fetch (o token vai no header, não no URL) e religa sozinho. */
-export function subscribe(onEvent: (type: string) => void, onStatus?: (connected: boolean) => void): () => void {
+type Listener = { onEvent: (type: string) => void; onStatus?: (connected: boolean) => void };
+const listeners = new Set<Listener>();
+let connected = false;
+let stopLive: (() => void) | null = null;
+
+/** Uma só ligação SSE para a app inteira (fetch: o token vai no header, não no URL). Religa sozinha. */
+function startLive(): () => void {
   let stopped = false;
   let controller: AbortController | undefined;
   let retry = 1000;
+  const setStatus = (c: boolean) => {
+    connected = c;
+    listeners.forEach((l) => l.onStatus?.(c));
+  };
   (async () => {
     while (!stopped) {
       const s = getSession();
@@ -270,7 +326,7 @@ export function subscribe(onEvent: (type: string) => void, onStatus?: (connected
           signal: controller.signal,
         });
         if (!res.ok || !res.body) throw new Error();
-        onStatus?.(true);
+        setStatus(true);
         retry = 1000;
         const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
         let buf = '';
@@ -283,14 +339,14 @@ export function subscribe(onEvent: (type: string) => void, onStatus?: (connected
             const block = buf.slice(0, i);
             buf = buf.slice(i + 2);
             const type = block.split('\n').find((l) => l.startsWith('event:'))?.slice(6).trim() ?? 'message';
-            if (type !== 'heartbeat') onEvent(type);
+            if (type !== 'heartbeat') listeners.forEach((l) => l.onEvent(type));
           }
         }
       } catch {
         /* ligação perdida */
       }
       if (stopped) return;
-      onStatus?.(false);
+      setStatus(false);
       await new Promise((r) => setTimeout(r, retry));
       retry = Math.min(retry * 2, 5000);
     }
@@ -298,10 +354,34 @@ export function subscribe(onEvent: (type: string) => void, onStatus?: (connected
   return () => {
     stopped = true;
     controller?.abort();
+    connected = false;
+  };
+}
+
+/**
+ * Avisos em tempo real (pedidos, cozinha, contas). Todos os ecrãs partilham a mesma ligação:
+ * abre-se com o primeiro ouvinte e fecha-se quando o último sai.
+ */
+export function subscribe(onEvent: (type: string) => void, onStatus?: (connected: boolean) => void): () => void {
+  const l: Listener = { onEvent, onStatus };
+  listeners.add(l);
+  if (!stopLive) stopLive = startLive();
+  else if (connected) onStatus?.(true);
+  return () => {
+    listeners.delete(l);
+    if (!listeners.size && stopLive) {
+      stopLive();
+      stopLive = null;
+    }
   };
 }
 
 // ---------- formatação ----------
+/** Nomes dos métodos de pagamento, iguais em todos os ecrãs (o cartão no TPA primeiro: é o mais usado). */
+export const PAYMENT_LABEL: Record<PaymentMethod, string> = {
+  CARD_TPA: 'Cartão Multicaixa (TPA)', CASH: 'Numerário', MULTICAIXA_EXPRESS: 'Multicaixa Express', TRANSFER: 'Transferência',
+};
+export const PAYMENT_METHODS = Object.keys(PAYMENT_LABEL) as PaymentMethod[];
 /** Valores em unidades mínimas (cêntimos de Kz) → "8 500 Kz". */
 export function kz(minor: number): string {
   const v = Math.round(minor / 100);

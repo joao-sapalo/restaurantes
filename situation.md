@@ -62,6 +62,46 @@ O produto é revendido como **9 marcas white-label**: o mesmo software, com 9 id
   - frontend: build de produção das 3 apps;
   - o POS a falar com a API a partir das pastas novas.
 
+### Fluxo do POS: navegação sem recarregar, Pedidos, Caixa e Relatórios (14/12/2026, commit `85929e2` backend · "Fluxo do POS" frontend)
+Vistoria feita como cliente. O que mudou:
+- **Navegação sem recarregar.** Antes, cada página montava a sua barra lateral e a sessão começava vazia: ao clicar, o ecrã piscava e os dados voltavam a carregar.
+  - Agora a barra lateral é uma só (`components/AppFrame.tsx`, no layout raiz) e fica montada entre ecrãs.
+  - A sessão vem de um store síncrono (`useSyncExternalStore`), que também acompanha o login e o logout noutros separadores.
+  - Há uma única ligação ao vivo (SSE) partilhada por todos os ecrãs.
+  - Verificado no browser: 8 ecrãs seguidos sem recarregar e sem nenhum instante em branco.
+- **Barra lateral viva:**
+  - Pedidos mostra quantos pedidos do QR estão por confirmar;
+  - Stock mostra os alertas;
+  - aparece "Sem ligação" quando o ao vivo cai;
+  - o título do separador acompanha o ecrã ("Caixa · Kianda").
+- **Pedidos** (`/pedidos`, todas as funções menos cozinha):
+  - a vista "Em curso" tem três colunas: Por confirmar (QR, com Confirmar ou Recusar), Na cozinha, e Prontos (com Servido);
+  - os pedidos atrasados ficam a vermelho;
+  - a vista "Todos de hoje" é uma tabela;
+  - API: `GET /pos/orders?view=active|today`.
+- **Caixa** (`/caixa`, Dono, Gerente e Caixa):
+  - o dia (ou um dia passado): recebido, contas fechadas, ticket médio, consumo e o que está por cobrar;
+  - totais por método e cada pagamento, com o talão para reimprimir;
+  - as contas abertas, com ligação à mesa;
+  - o fecho da gaveta: fundo de caixa mais numerário, comparado com o contado, e a diferença;
+  - imprimir o fecho;
+  - API: `GET /pos/cash?date=`.
+- **Relatórios** (`/relatorios`, Dono e Gerente):
+  - períodos: 7 dias, 30 dias, este mês, mês passado, ou de/até;
+  - vendas por dia, produtos, categorias, métodos e quem cobrou;
+  - exporta para Excel (CSV com ";");
+  - API: `GET /admin/reports?from&to` (até 366 dias).
+- **Incoerências corrigidas:**
+  - nomes dos métodos de pagamento num só sítio (`PAYMENT_LABEL`);
+  - o gráfico do Painel já não mostra a caixa de detalhe fixa quando não há vendas;
+  - "Novo produto" já não repete o título;
+  - depois de entrar, cada função vai para o seu ecrã: gerentes para o Painel, sala para o Salão, cozinha para o KDS.
+- **Verificado:**
+  - 26 verificações da API com dados reais (valores da caixa e do relatório iguais aos do Painel, permissões por função);
+  - 53 testes do backend;
+  - tipos do backend e do POS;
+  - fotos dos ecrãs.
+
 ### Montra imersiva (14/12/2026, commit `31b115d` backend · "Montra imersiva" frontend)
 Feita a partir do guia `COMO_USAR_NO_MEU_SITE.md` e das fotos de `restaurante-img/`. Desenho aprovado no protótipo `propostas-visuais/montra-imersiva/` (página privada nos artefactos).
 - **O que é:** a página de apresentação do restaurante, na raiz do endereço do menu (em local: `localhost:3000/?r=<restaurante>`). Ao rolar, a câmara viaja entre as fotos das cenas, com cartões, polaroids dos pratos, letras gigantes, partículas e, no Réveillon, contagem decrescente e fogo de artifício. Depois vêm o anel 3D com os pratos do menu que têm foto, as datas com preço e a reserva pelo WhatsApp.
@@ -283,7 +323,7 @@ Decisão (13/12/2026): fazer tudo **menos a facturação AGT**. Pagamento pelo T
 4. ~~Completar as Definições~~ (feito). Falta confirmar com o contabilista se a taxa de serviço leva IVA.
 5. ~~Stock~~ (feito). Depois: descontar as opções dos pratos e deixar a cozinha registar quebras.
 5b. ~~Montra imersiva~~ (feita). Depois: comprimir as fotos ao carregar (hoje aceitam-se até 5 MB) e guardar as reservas no POS em vez de só WhatsApp.
-6. **Relatórios.**
+6. ~~Relatórios, Pedidos e Caixa~~ (feitos). Depois: guardar o fecho de caixa no servidor (hoje só se imprime) e o envio automático do relatório por e-mail.
 7. **Novo ecrã da cozinha (KDS).**
 8. **App do empregado e reservas.**
 9. **Infraestrutura:**
