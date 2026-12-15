@@ -1,13 +1,12 @@
 import { headers } from 'next/headers';
 import { MenuApp } from '../../../components/MenuApp';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
-const isLocal = (host: string) => /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(host);
+import { apiFor, isLocal } from '../../../lib/net';
 
 /** Endereço → restaurante (sabores.marcax.ao → sabores). A API guarda a resposta em cache 60 s. */
 async function slugForHost(host: string): Promise<string | null> {
   try {
-    const r = await fetch(`${API_URL}/resolve?host=${encodeURIComponent(host)}`, { next: { revalidate: 60 } });
+    const r = await fetch(`${apiFor(host)}/resolve?host=${encodeURIComponent(host)}`, { next: { revalidate: 60 } });
     return r.ok ? ((await r.json()) as { slug: string }).slug : null;
   } catch {
     return null;
@@ -17,7 +16,7 @@ async function slugForHost(host: string): Promise<string | null> {
 /**
  * Entrada do QR: /t/{tokenMesa}.
  * Em produção o restaurante vem do endereço (subdomínio da marca ou domínio próprio);
- * em desenvolvimento (localhost) usa-se ?r={slug}.
+ * em desenvolvimento (localhost ou o IP do computador na rede) usa-se ?r={slug}.
  */
 export default async function TablePage({
   params,

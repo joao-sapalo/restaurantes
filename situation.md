@@ -38,6 +38,29 @@ O produto é revendido como **9 marcas white-label**: o mesmo software, com 9 id
 
 ## O que está feito
 
+### QR das mesas pela rede local e guia actualizado (15/12/2026, sem commit)
+- **Pedido:** abrir o menu num telemóvel ligado ao mesmo Wi-Fi que o computador. Cada QR deve levar o IP e a porta.
+- **Backend:** `src/infrastructure/dev-network.ts`. Em desenvolvimento:
+  - os links dos QR trocam `localhost` pelo IP do computador na rede, detectado sozinho (ex.: `http://192.168.0.120:3000/t/…`). `LAN_IP` no `.env` força outro IP; um `MENU_DEV_URL` que não seja localhost fica como está;
+  - o CORS aceita os IPs privados (10.x, 192.168.x, 172.16–31.x) em qualquer porta;
+  - as respostas JSON trocam `http://localhost:<porta>/media/` pelo endereço por onde o pedido chegou, porque as fotos ficaram gravadas com localhost;
+  - ao arrancar, a API escreve o endereço na rede.
+  - Nada disto corre em produção.
+- **Menu** (`apps/menu/src/lib/net.ts`): chama a API pelo mesmo endereço por onde foi aberto e aceita `?r=` também num IP da rede. O `next.config` permite os IPs da rede como origens de desenvolvimento; isto só conta depois de reiniciar o menu.
+- **POS e portal:** por baixo de cada QR aparece o endereço (ex.: `192.168.0.120:3000`), só quando é um IP da rede local.
+- **Guia de utilização:**
+  - entrada com e-mail e palavra-passe, mudar a palavra-passe e administrador geral;
+  - ecrã da cozinha, Equipa e palavras-passe, folha de entrega e portal;
+  - novas secções "Testar no telemóvel" e problemas comuns.
+- **Verificado:**
+  - 59 testes do backend, com 5 novos da rede local;
+  - CORS com origem `192.168.0.120:3000`;
+  - os QR do Kianda saem com o IP;
+  - Edge (modo invisível) aberto em `http://192.168.0.120:3000/t/…`: o menu carrega, com fotos e sem pedidos falhados;
+  - tipos do menu, do POS e do portal.
+- **Firewall:** o Wi-Fi está no perfil Público e o Windows já deixa entrar o Node.js nesse perfil.
+- **Falta:** experimentar num telemóvel real.
+
 ### Entrada com e-mail e palavra-passe e administrador geral (15/12/2026, commit `4b22616` backend · "Entrada com e-mail" frontend)
 - **Pedido:** acabar com o PIN; entrar em todos os painéis com e-mail e palavra-passe; uma conta de administrador que entra em tudo, para testes.
 - **Como funciona:**

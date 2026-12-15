@@ -4,6 +4,7 @@ import {
   callWaiter, configureMenu, loadRestaurant, requestBill, useMenu, useTableSession,
   type BrandTokens, type Dish, type Restaurant,
 } from '@mesaviva/menu-core';
+import { clientApiUrl } from '../lib/net';
 import { MenuScreen } from './MenuScreen';
 import { DishScreen } from './DishScreen';
 import { CartScreen } from './CartScreen';
@@ -40,7 +41,7 @@ export function MenuApp({ tenant, tableToken }: { tenant: string; tableToken: st
   const [fatal, setFatal] = useState<string>();
 
   useEffect(() => {
-    configureMenu({ apiUrl: process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001', tenant, tableToken });
+    configureMenu({ apiUrl: clientApiUrl(), tenant, tableToken });
     loadRestaurant().then(setRestaurant).catch((e: Error) => setFatal(e.message));
     // O horário pode abrir ou fechar com o menu aberto: confirma a cada minuto
     const id = window.setInterval(() => { loadRestaurant().then(setRestaurant).catch(() => {}); }, 60_000);

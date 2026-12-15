@@ -11,6 +11,12 @@ import { useSession } from '../../../lib/session';
 
 type Format = 'tent' | 'sticker';
 
+/** Em desenvolvimento o QR aponta para o IP do computador na rede (ex.: 192.168.0.120:3000): mostra-se no cartão. */
+function lanAddress(url: string): string | null {
+  const m = /^http:\/\/((?:10|192\.168|172\.(?:1[6-9]|2\d|3[01]))\.[\d.]+:\d+)\//.exec(url);
+  return m ? m[1] : null;
+}
+
 /** Cartão impresso: o mesmo desenho no ecrã e na folha. */
 function PrintCard({ t, svg, format, restaurant }: { t: AdminTable; svg: string | undefined; format: Format; restaurant: string }) {
   return (
@@ -20,6 +26,7 @@ function PrintCard({ t, svg, format, restaurant }: { t: AdminTable; svg: string 
       <div className="qr-print__svg" role="img" aria-label={`Código QR da ${t.label}`} dangerouslySetInnerHTML={{ __html: svg ?? '' }} />
       <span className="qr-print__name">{format === 'tent' ? t.label : t.number}</span>
       {format === 'tent' && <span className="qr-print__hint">Aponte a câmara para ver o menu<br />e pedir daqui mesmo</span>}
+      {lanAddress(t.url) && <span className="qr-print__addr">{lanAddress(t.url)}</span>}
     </div>
   );
 }

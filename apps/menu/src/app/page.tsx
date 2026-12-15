@@ -3,8 +3,7 @@ import { headers } from 'next/headers';
 import { cache } from 'react';
 import { ShowcaseView, type ShowcaseData } from '../immersive/ShowcaseView';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
-const isLocal = (host: string) => /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(host);
+import { apiFor, isLocal } from '../lib/net';
 type Search = Promise<{ r?: string }>;
 
 /** Endereço → restaurante (em local, ?r=slug). */
@@ -12,7 +11,7 @@ async function tenantFor(search: Search): Promise<string | null> {
   const host = (await headers()).get('host') ?? '';
   if (isLocal(host)) return (await search).r ?? null;
   try {
-    const r = await fetch(`${API_URL}/resolve?host=${encodeURIComponent(host)}`, { next: { revalidate: 60 } });
+    const r = await fetch(`${apiFor(host)}/resolve?host=${encodeURIComponent(host)}`, { next: { revalidate: 60 } });
     return r.ok ? ((await r.json()) as { slug: string }).slug : null;
   } catch {
     return null;
@@ -20,9 +19,10 @@ async function tenantFor(search: Search): Promise<string | null> {
 }
 
 /** A montra publicada do restaurante (null se não tiver). Pedida uma vez por visita. */
-const loadShowcase = cache(async (tenant: string): Promise<ShowcaseData | null> => {
+const loadShowcase = cache(async (tenant: string, host: string): Promise<ShowcaseData | null> => {
   try {
-    const r = await fetch(`${API_URL}/showcase`, { headers: { 'x-tenant': tenant }, next: { revalidate: 60 } });
+    // Pelo endereço de quem abriu: as fotos voltam com um endereço que o telemóvel consegue abrir
+    const r = await fetch(`${apiFor(host)}/showcase`, { headers: { 'x-tenant': tenant }, next: { revalidate: 60 } });
     return r.ok ? ((await r.json()) as ShowcaseData) : null;
   } catch {
     return null;
@@ -30,8 +30,9 @@ const loadShowcase = cache(async (tenant: string): Promise<ShowcaseData | null> 
 });
 
 export async function generateMetadata({ searchParams }: { searchParams: Search }): Promise<Metadata> {
+  const host = (await headers()).get('host') ?? '';
   const tenant = await tenantFor(searchParams);
-  const s = tenant ? await loadShowcase(tenant) : null;
+  const s = tenant ? await loadShowcase(tenant, host) : null;
   if (!s) return { title: 'Menu' };
   const first = s.scenes[0];
   return {
@@ -48,7 +49,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Search 
 export default async function Home({ searchParams }: { searchParams: Search }) {
   const host = (await headers()).get('host') ?? '';
   const tenant = await tenantFor(searchParams);
-  const s = tenant ? await loadShowcase(tenant) : null;
+  const s = tenant ? await loadShowcase(tenant, host) : null;
   if (s) {
     const ld = {
       '@context': 'https://schema.org', '@type': 'Restaurant', name: s.name, acceptsReservations: 'True',

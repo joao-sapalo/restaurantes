@@ -2,6 +2,7 @@
 import { useMemo, useState } from 'react';
 import { kz, useCart, type BrandTokens, type Category, type Dish, type Restaurant, type TableSession } from '@mesaviva/menu-core';
 import { Icon, PlayIcon } from './icons';
+import { isLocal } from '../lib/net';
 
 /** Os 14 alergénios de declaração obrigatória, mais os que o restaurante tiver escrito de outra forma. */
 const ALLERGENS = ['glúten', 'crustáceos', 'ovo', 'peixe', 'amendoim', 'soja', 'leite', 'frutos de casca rija', 'aipo', 'mostarda', 'sésamo', 'sulfitos', 'tremoço', 'moluscos'];
@@ -27,7 +28,7 @@ interface Props {
 
 /** A montra fica na raiz do endereço do restaurante (em local, /?r=slug). */
 function showcaseHref(slug: string) {
-  return /^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location.hostname) ? `/?r=${encodeURIComponent(slug)}` : '/';
+  return isLocal(window.location.host) ? `/?r=${encodeURIComponent(slug)}` : '/';
 }
 
 export function MenuScreen({ restaurant, tokens, tableLabel, menu, session, waiterCalled, onOpenDish, onCart, onStatus, onCallWaiter, flash }: Props) {
