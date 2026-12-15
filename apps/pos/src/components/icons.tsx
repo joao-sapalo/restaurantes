@@ -38,6 +38,8 @@ const PATHS = {
   list: 'M4 6h16M4 12h16M4 18h16',
   close: 'M6 6l12 12M18 6 6 18',
   trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
+  user: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM4 21a8 8 0 0 1 16 0',
+  swap: 'M4 8h14l-3-3M20 16H6l3 3',
 } as const;
 
 export type IconName = keyof typeof PATHS;

@@ -45,7 +45,7 @@ export function BrandProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const s = localStorage.getItem('pos.session');
-    // Num aparelho novo não há restaurante: o ecrã de entrada pede o código
+    // Num aparelho novo não há restaurante: a marca aparece depois de entrar
     const tenant = s ? JSON.parse(s).tenant : localStorage.getItem('pos.tenant');
     if (tenant) void load(tenant);
   }, [load]);

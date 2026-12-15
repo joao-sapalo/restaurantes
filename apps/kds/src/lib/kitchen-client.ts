@@ -1,6 +1,6 @@
 /**
  * Cliente do KDS: fala com /kitchen/* da API.
- * - Emparelhamento guardado no dispositivo (localStorage).
+ * - Entrada com e-mail e palavra-passe (ou, em alternativa, o código da cozinha), guardada no dispositivo.
  * - Tempo real por Server-Sent Events lidos com fetch, para o código ir num header e não no URL.
  * - Fila offline: mudanças de estado feitas sem internet são guardadas e enviadas quando a ligação volta.
  */
@@ -15,7 +15,12 @@ export interface KitchenOrder {
   updatedAt: string;
   items: Array<{ name: string; quantity: number; notes: string | null; options?: string[] }>;
 }
-export interface Pairing { slug: string; code: string; restaurant: string }
+/** Sessão do ecrã: token de quem entrou com e-mail, ou o código da cozinha do restaurante. */
+export interface Pairing { slug: string; restaurant: string; code?: string; token?: string; who?: string }
+export interface AdminRestaurant { slug: string; name: string; brand: string | null }
+export type LoginResult =
+  | { kind: 'staff'; token: string; restaurant: { slug: string; name: string }; staff: { name: string; role: string } }
+  | { kind: 'admin'; adminToken: string; name: string; restaurants: AdminRestaurant[] };
 export interface PendingAction { orderId: string; to: 'IN_PREPARATION' | 'READY' | 'SERVED' }
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
@@ -38,20 +43,49 @@ export function clearPairing() {
   localStorage.removeItem(QUEUE_KEY);
 }
 export async function pair(slug: string, code: string): Promise<Pairing> {
-  const res = await request({ slug, code }, '/kitchen/session');
+  return confirm({ slug, code, restaurant: '' });
+}
+/** Confirma que a sessão dá acesso à cozinha deste restaurante e guarda-a no aparelho. */
+async function confirm(p: Pairing): Promise<Pairing> {
+  const res = await request(p, '/kitchen/session');
   const { restaurant } = (await res.json()) as { restaurant: string };
-  const p = { slug, code, restaurant };
-  localStorage.setItem(PAIRING_KEY, JSON.stringify(p));
-  return p;
+  const done = { ...p, restaurant };
+  localStorage.setItem(PAIRING_KEY, JSON.stringify(done));
+  return done;
+}
+
+async function post<T>(path: string, body: unknown, bearer?: string): Promise<T> {
+  const res = await fetch(`${API_URL}${path}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...(bearer ? { authorization: `Bearer ${bearer}` } : {}) },
+    body: JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new RejectedError(typeof data.message === 'string' ? data.message : `Erro ${res.status}`);
+  return data as T;
+}
+export const login = (email: string, password: string) => post<LoginResult>('/auth/login', { email, password });
+/** Entrada de quem tem conta de equipa (cozinha, gerente ou dono). */
+export const enterAsStaff = (r: Extract<LoginResult, { kind: 'staff' }>) =>
+  confirm({ slug: r.restaurant.slug, restaurant: r.restaurant.name, token: r.token, who: r.staff.name });
+/** O administrador entra no restaurante escolhido. */
+export async function enterAsAdmin(adminToken: string, slug: string): Promise<Pairing> {
+  const r = await post<{ token: string; restaurant: { slug: string; name: string }; staff: { name: string } }>('/auth/admin/enter', { restaurant: slug }, adminToken);
+  return confirm({ slug: r.restaurant.slug, restaurant: r.restaurant.name, token: r.token, who: r.staff.name });
 }
 
 // ---------- HTTP ----------
-async function request(p: Pick<Pairing, 'slug' | 'code'>, path: string, init?: RequestInit): Promise<Response> {
+function authHeaders(p: Pick<Pairing, 'slug' | 'code' | 'token'>): Record<string, string> {
+  return { 'x-tenant': p.slug, ...(p.token ? { authorization: `Bearer ${p.token}` } : { 'x-kitchen-token': p.code ?? '' }) };
+}
+
+async function request(p: Pick<Pairing, 'slug' | 'code' | 'token'>, path: string, init?: RequestInit): Promise<Response> {
   const res = await fetch(`${API_URL}${path}`, {
     ...init,
-    headers: { 'content-type': 'application/json', 'x-tenant': p.slug, 'x-kitchen-token': p.code, ...init?.headers },
+    headers: { 'content-type': 'application/json', ...authHeaders(p), ...init?.headers },
   });
-  if (res.status === 401 || res.status === 404) throw new UnauthorizedError('Código ou restaurante inválido.');
+  if (res.status === 401 || res.status === 404) throw new UnauthorizedError(p.token ? 'Sessão terminada. Entre de novo.' : 'Código ou restaurante inválido.');
+  if (res.status === 403) throw new UnauthorizedError((await res.json().catch(() => ({}))).message ?? 'Sem acesso ao ecrã da cozinha.');
   if (res.status === 400) throw new RejectedError((await res.json().catch(() => ({}))).message ?? 'Pedido recusado.');
   if (!res.ok) throw new Error(`Erro ${res.status}`);
   return res;
@@ -111,7 +145,7 @@ export function subscribe(p: Pairing, handlers: { onEvent(type: string): void; o
       controller = new AbortController();
       try {
         const res = await fetch(`${API_URL}/kitchen/stream`, {
-          headers: { 'x-tenant': p.slug, 'x-kitchen-token': p.code, accept: 'text/event-stream' },
+          headers: { ...authHeaders(p), accept: 'text/event-stream' },
           signal: controller.signal,
         });
         if (!res.ok || !res.body) throw new Error(`stream ${res.status}`);

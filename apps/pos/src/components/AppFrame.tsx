@@ -72,7 +72,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
   }, [manager, bare]);
 
   if (bare) return <>{children}</>;
-  // Sem sessão: cada ecrã manda para o PIN; aqui não se desenha nada para não piscar a barra
+  // Sem sessão: cada ecrã manda para a entrada; aqui não se desenha nada para não piscar a barra
   if (!session || !role) return null;
 
   const active = sectionOf(pathname);
@@ -101,6 +101,17 @@ export function AppFrame({ children }: { children: ReactNode }) {
         })}
         <div className="rail__spacer" />
         {!online && <span className="rail__offline" role="status" title="Sem ligação ao servidor. Os ecrãs voltam a actualizar quando a ligação voltar.">Sem ligação</span>}
+        {session.admin ? (
+          <Link href="/login?trocar=1" className="rail__item" title={`Administrador em ${brand.restaurant || session.tenant}`}>
+            <Icon name="swap" />
+            Trocar
+          </Link>
+        ) : (
+          <Link href="/conta" className="rail__item" aria-current={active === 'conta' ? 'page' : undefined} title={`A minha conta (${session.staff.name})`}>
+            <Icon name="user" />
+            Conta
+          </Link>
+        )}
         <button type="button" className="rail__item" onClick={() => { clearSession(); router.replace('/login'); }} title={`Sair (${session.staff.name})`}>
           <Icon name="logout" />
           Sair

@@ -1,8 +1,8 @@
 'use client';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import {
-  clearPairing, enqueue, fetchOrders, flushQueue, loadPairing, pair, pendingActions, playNewOrderChime,
-  soundReady, subscribe, unlockSound, UnauthorizedError, type KitchenOrder, type KitchenStatus, type Pairing, type PendingAction,
+  clearPairing, enqueue, enterAsAdmin, enterAsStaff, fetchOrders, flushQueue, loadPairing, login, pair, pendingActions, playNewOrderChime,
+  RejectedError, soundReady, subscribe, unlockSound, UnauthorizedError, type AdminRestaurant, type KitchenOrder, type KitchenStatus, type Pairing, type PendingAction,
 } from '../lib/kitchen-client';
 
 const COLUMNS: Array<{ status: KitchenStatus; title: string; action: string; next: PendingAction['to']; color: string }> = [
@@ -28,41 +28,99 @@ function minutesSince(iso: string, now: number) {
   return Math.max(0, Math.floor((now - new Date(iso).getTime()) / 60_000));
 }
 
-// ======================= Emparelhamento =======================
-function PairingScreen({ onPaired }: { onPaired(p: Pairing): void }) {
+// ======================= Entrada =======================
+const input = { width: '100%', boxSizing: 'border-box', padding: 14, fontSize: 18, borderRadius: 8, border: '1px solid #3F3F46', background: '#18181B', color: '#fff' } as const;
+const primary = { padding: 16, fontSize: 18, border: 0, borderRadius: 8, background: '#22C55E', color: '#052E16', fontWeight: 700, cursor: 'pointer' } as const;
+const linkBtn = { border: 0, background: 'transparent', color: '#A1A1AA', textDecoration: 'underline', cursor: 'pointer', fontSize: 15, justifySelf: 'center' } as const;
+
+/** Entrada com e-mail e palavra-passe (cozinha, gerente, dono ou administrador). O código da cozinha fica como alternativa. */
+function LoginScreen({ onPaired }: { onPaired(p: Pairing): void }) {
+  const [mode, setMode] = useState<'email' | 'code'>('email');
+  const [email, setEmail] = useState(() => (typeof window === 'undefined' ? '' : localStorage.getItem('kds.email') ?? ''));
+  const [password, setPassword] = useState('');
   const [slug, setSlug] = useState('');
   const [code, setCode] = useState('');
+  const [admin, setAdmin] = useState<{ token: string; restaurants: AdminRestaurant[] } | null>(null);
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
 
-  async function submit(e: FormEvent) {
-    e.preventDefault();
+  async function attempt(fn: () => Promise<void>) {
     unlockSound(); // aproveitar o clique para autorizar o som
     setBusy(true);
     setError(undefined);
     try {
-      onPaired(await pair(slug.trim().toLowerCase(), code.trim().toUpperCase()));
+      await fn();
     } catch (err) {
-      setError(err instanceof UnauthorizedError ? err.message : 'Sem ligação ao servidor.');
+      setError(err instanceof UnauthorizedError || err instanceof RejectedError ? err.message : 'Sem ligação ao servidor.');
     } finally {
       setBusy(false);
     }
   }
 
-  const input = { width: '100%', boxSizing: 'border-box', padding: 14, fontSize: 18, borderRadius: 8, border: '1px solid #3F3F46', background: '#18181B', color: '#fff' } as const;
-  return (
+  const submitEmail = (e: FormEvent) => {
+    e.preventDefault();
+    void attempt(async () => {
+      const r = await login(email.trim(), password);
+      localStorage.setItem('kds.email', email.trim().toLowerCase());
+      setPassword('');
+      if (r.kind === 'admin') setAdmin({ token: r.adminToken, restaurants: r.restaurants });
+      else onPaired(await enterAsStaff(r));
+    });
+  };
+  const submitCode = (e: FormEvent) => {
+    e.preventDefault();
+    void attempt(async () => onPaired(await pair(slug.trim().toLowerCase(), code.trim().toUpperCase())));
+  };
+
+  const shell = (children: React.ReactNode) => (
     <main style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 24 }}>
-      <form onSubmit={submit} style={{ width: '100%', maxWidth: 380, display: 'grid', gap: 14 }}>
-        <h1 style={{ margin: 0 }}>Emparelhar ecrã da cozinha</h1>
-        <p style={{ margin: 0, color: '#A1A1AA' }}>Introduza o código do restaurante e o código da cozinha (estão na folha de entrega do restaurante).</p>
+      <div style={{ width: '100%', maxWidth: 400, display: 'grid', gap: 14 }}>{children}</div>
+    </main>
+  );
+  const err = error && <p role="alert" style={{ margin: 0, color: '#F87171' }}>{error}</p>;
+
+  if (admin) {
+    return shell(<>
+      <h1 style={{ margin: 0 }}>Que cozinha quer abrir?</h1>
+      <p style={{ margin: 0, color: '#A1A1AA' }}>Entra como administrador.</p>
+      {err}
+      <div style={{ display: 'grid', gap: 8, maxHeight: '55vh', overflowY: 'auto' }}>
+        {admin.restaurants.map((r) => (
+          <button key={r.slug} disabled={busy} onClick={() => void attempt(async () => onPaired(await enterAsAdmin(admin.token, r.slug)))}
+            style={{ textAlign: 'left', padding: 14, borderRadius: 8, border: '1px solid #3F3F46', background: '#18181B', color: '#fff', cursor: 'pointer', fontSize: 17 }}>
+            <strong>{r.name}</strong>
+            <div style={{ fontSize: 13, color: '#A1A1AA' }}>{r.brand ? `${r.brand} · ` : ''}{r.slug}</div>
+          </button>
+        ))}
+      </div>
+      <button type="button" style={linkBtn} onClick={() => setAdmin(null)}>Entrar com outra conta</button>
+    </>);
+  }
+
+  if (mode === 'code') {
+    return shell(
+      <form onSubmit={submitCode} style={{ display: 'grid', gap: 14 }}>
+        <h1 style={{ margin: 0 }}>Entrar com o código da cozinha</h1>
+        <p style={{ margin: 0, color: '#A1A1AA' }}>O código do restaurante e o código da cozinha estão na folha de entrega do restaurante.</p>
         <label>Restaurante<input style={input} value={slug} onChange={(e) => setSlug(e.target.value)} placeholder="ex.: demo" required autoFocus /></label>
         <label>Código da cozinha<input style={{ ...input, letterSpacing: 2, textTransform: 'uppercase' }} value={code} onChange={(e) => setCode(e.target.value)} placeholder="XXXX-XXXX-XXXX" required autoComplete="off" /></label>
-        {error && <p role="alert" style={{ margin: 0, color: '#F87171' }}>{error}</p>}
-        <button disabled={busy} style={{ padding: 16, fontSize: 18, border: 0, borderRadius: 8, background: '#22C55E', color: '#052E16', fontWeight: 700, cursor: 'pointer' }}>
-          {busy ? 'A verificar…' : 'Iniciar turno'}
-        </button>
-      </form>
-    </main>
+        {err}
+        <button disabled={busy} style={primary}>{busy ? 'A verificar…' : 'Iniciar turno'}</button>
+        <button type="button" style={linkBtn} onClick={() => { setMode('email'); setError(undefined); }}>Entrar com e-mail</button>
+      </form>,
+    );
+  }
+
+  return shell(
+    <form onSubmit={submitEmail} style={{ display: 'grid', gap: 14 }}>
+      <h1 style={{ margin: 0 }}>Ecrã da cozinha</h1>
+      <p style={{ margin: 0, color: '#A1A1AA' }}>Entre com o seu e-mail e palavra-passe.</p>
+      <label>E-mail<input style={input} type="email" autoComplete="username" autoCapitalize="none" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus={!email} /></label>
+      <label>Palavra-passe<input style={input} type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required autoFocus={!!email} /></label>
+      {err}
+      <button disabled={busy} style={primary}>{busy ? 'A entrar…' : 'Iniciar turno'}</button>
+      <button type="button" style={linkBtn} onClick={() => { setMode('code'); setError(undefined); }}>Usar o código da cozinha</button>
+    </form>,
   );
 }
 
@@ -141,6 +199,7 @@ function Board({ pairing, onUnpair }: { pairing: Pairing; onUnpair(): void }) {
     <main style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
       <header style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12, padding: '12px 20px', borderBottom: '1px solid #27272A' }}>
         <strong style={{ fontSize: 20 }}>{pairing.restaurant}</strong>
+        {pairing.who && <span style={{ color: '#A1A1AA', fontSize: 14 }}>{pairing.who}</span>}
         <span role="status" style={{ display: 'flex', alignItems: 'center', gap: 6, color: offline ? '#F87171' : '#86EFAC', fontSize: 14 }}>
           <span style={{ width: 10, height: 10, borderRadius: 99, background: offline ? '#EF4444' : '#22C55E' }} />
           {offline ? 'Sem ligação: a tentar religar' : 'Ligado em tempo real'}
@@ -152,8 +211,8 @@ function Board({ pairing, onUnpair }: { pairing: Pairing; onUnpair(): void }) {
             Activar som
           </button>
         )}
-        <button onClick={() => { if (confirm('Desemparelhar este ecrã?')) onUnpair(); }} style={{ padding: '8px 14px', borderRadius: 8, border: '1px solid #3F3F46', background: 'transparent', color: '#A1A1AA', cursor: 'pointer' }}>
-          Desemparelhar
+        <button onClick={() => { if (confirm(pairing.token ? 'Sair deste ecrã?' : 'Desemparelhar este ecrã?')) onUnpair(); }} style={{ padding: '8px 14px', borderRadius: 8, border: '1px solid #3F3F46', background: 'transparent', color: '#A1A1AA', cursor: 'pointer' }}>
+          {pairing.token ? 'Sair' : 'Desemparelhar'}
         </button>
       </header>
 
@@ -211,6 +270,6 @@ export default function KitchenPage() {
   const unpair = useCallback(() => { clearPairing(); setPairing(null); }, []);
 
   if (pairing === undefined) return null;
-  if (!pairing) return <PairingScreen onPaired={setPairing} />;
+  if (!pairing) return <LoginScreen onPaired={setPairing} />;
   return <Board pairing={pairing} onUnpair={unpair} />;
 }

@@ -21,7 +21,8 @@ function Tenant() {
   const [t, setT] = useState<TenantDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [secret, setSecret] = useState<Secret | null>(null);
-  const [confirm, setConfirm] = useState<null | 'suspend' | 'pin' | 'kitchen'>(null);
+  const [confirm, setConfirm] = useState<null | 'suspend' | 'owner' | 'kitchen'>(null);
+  const [ownerEmail, setOwnerEmail] = useState('');
   const [reason, setReason] = useState('');
   const [more, setMore] = useState(5);
 
@@ -41,6 +42,7 @@ function Tenant() {
 
   if (error && !t) return <div className="alert alert--error" role="alert">{error}</div>;
   if (!t) return <p className="empty">A carregar…</p>;
+  const owner = t.staff.find((s) => s.role === 'OWNER');
 
   return (
     <>
@@ -107,8 +109,8 @@ function Tenant() {
             <div className="card__head"><h2 className="card__title">Acessos</h2></div>
             <div className="card__body">
               <div className="row" style={{ justifyContent: 'space-between' }}>
-                <div><strong>PIN do dono</strong><div className="muted" style={{ fontSize: 12.5 }}>Se o dono o perdeu.</div></div>
-                <button type="button" className="btn" onClick={() => setConfirm('pin')}>Gerar novo</button>
+                <div><strong>Palavra-passe do dono</strong><div className="muted" style={{ fontSize: 12.5 }}>{owner?.email ?? 'O dono ainda não tem e-mail de entrada.'}</div></div>
+                <button type="button" className="btn" onClick={() => { setOwnerEmail(owner?.email ?? t.contactEmail ?? ''); setConfirm('owner'); }}>Gerar nova</button>
               </div>
               <div className="row" style={{ justifyContent: 'space-between' }}>
                 <div><strong>Código da cozinha</strong><div className="muted" style={{ fontSize: 12.5 }}>{t.kitchenPaired ? 'Definido.' : 'Ainda não definido.'} Os ecrãs têm de voltar a entrar.</div></div>
@@ -122,7 +124,7 @@ function Tenant() {
             <div className="card__body">
               {t.staff.map((s) => (
                 <div key={s.id} className="row" style={{ justifyContent: 'space-between' }}>
-                  <span style={{ opacity: s.active ? 1 : 0.5 }}>{s.name}</span>
+                  <span style={{ opacity: s.active ? 1 : 0.5 }}>{s.name}{s.email && <span className="muted" style={{ display: 'block', fontSize: 12.5 }}>{s.email}</span>}</span>
                   <span className="chip chip--plain">{ROLE_LABEL[s.role] ?? s.role}</span>
                 </div>
               ))}
@@ -142,9 +144,12 @@ function Tenant() {
                 <input className="input" maxLength={200} placeholder="Ex.: mensalidade de Dezembro em atraso" value={reason} onChange={(e) => setReason(e.target.value)} />
               </label>
             </>}
-            {confirm === 'pin' && <>
-              <h2 id="confirm-title" className="modal__title">Gerar novo PIN do dono?</h2>
-              <p style={{ margin: 0 }}>O PIN actual deixa de funcionar.</p>
+            {confirm === 'owner' && <>
+              <h2 id="confirm-title" className="modal__title">Gerar nova palavra-passe do dono?</h2>
+              <p style={{ margin: 0 }}>A palavra-passe actual deixa de funcionar.</p>
+              <label className="field">E-mail de entrada do dono
+                <input className="input" type="email" maxLength={120} autoCapitalize="none" value={ownerEmail} onChange={(e) => setOwnerEmail(e.target.value)} />
+              </label>
             </>}
             {confirm === 'kitchen' && <>
               <h2 id="confirm-title" className="modal__title">Gerar novo código da cozinha?</h2>
@@ -156,7 +161,7 @@ function Tenant() {
                 const what = confirm;
                 setConfirm(null);
                 if (what === 'suspend') return run(() => api.suspend(t.id, reason), 'Restaurante suspenso.');
-                if (what === 'pin') return run(async () => { const r = await api.ownerPin(t.id); setSecret({ title: 'Novo PIN do dono', label: r.ownerName, value: r.ownerPin, note: 'Entregue ao dono. Não volta a aparecer.' }); });
+                if (what === 'owner') return run(async () => { const r = await api.ownerPassword(t.id, ownerEmail.trim() || undefined); setSecret({ title: 'Nova palavra-passe do dono', label: `${r.ownerName} · ${r.ownerEmail}`, value: r.ownerPassword, note: 'Entregue ao dono. Não volta a aparecer. Ele muda-a em A minha conta.' }); });
                 return run(async () => { const r = await api.kitchenCode(t.id); setSecret({ title: 'Novo código da cozinha', label: `Endereço: ${t.slug}`, value: r.kitchenCode, note: 'Escreva-o em cada ecrã da cozinha. Não volta a aparecer.' }); });
               }}>{confirm === 'suspend' ? 'Suspender' : 'Gerar'}</button>
             </div>

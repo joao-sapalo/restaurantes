@@ -21,7 +21,7 @@ export function useCurrentSession(): Session | null {
   return useSyncExternalStore(subscribe, getSession, () => null);
 }
 
-/** Exige sessão iniciada; sem ela (ou quando expira) volta ao ecrã de PIN. */
+/** Exige sessão iniciada; sem ela (ou quando expira) volta ao ecrã de entrada. */
 export function useSession() {
   const router = useRouter();
   const session = useCurrentSession();

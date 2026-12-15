@@ -12,6 +12,7 @@ const ROLES: Array<{ role: Exclude<Role, 'OWNER'>; desc: string }> = [
   { role: 'KITCHEN', desc: 'Só o ecrã da cozinha.' },
 ];
 type Filter = 'all' | Role;
+const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
 function when(iso: string | null): string {
@@ -31,10 +32,11 @@ export default function EquipaPage() {
   const [staff, setStaff] = useState<StaffMember[] | null>(null);
   const [filter, setFilter] = useState<Filter>('all');
   const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
   const [role, setRole] = useState<Exclude<Role, 'OWNER'>>('WAITER');
-  const [reveal, setReveal] = useState<{ title: string; who: string; pin: string } | null>(null);
-  const [confirmPin, setConfirmPin] = useState<StaffMember | null>(null);
-  const [editing, setEditing] = useState<{ id: string; name: string; role: Role } | null>(null);
+  const [reveal, setReveal] = useState<{ title: string; who: string; email: string; password: string } | null>(null);
+  const [confirmReset, setConfirmReset] = useState<StaffMember | null>(null);
+  const [editing, setEditing] = useState<{ id: string; name: string; email: string; role: Role } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -72,34 +74,41 @@ export default function EquipaPage() {
   async function create(e: FormEvent) {
     e.preventDefault();
     const n = name.trim();
-    if (n.length < 2) return;
+    if (n.length < 2 || !EMAIL_RE.test(email.trim())) return;
     await run(async () => {
-      const r = await api.createStaff(n, role);
+      const r = await api.createStaff(n, email.trim(), role);
       setName('');
-      setReveal({ title: `${r.staff.name} já faz parte da equipa`, who: r.staff.name, pin: r.pin });
+      setEmail('');
+      setReveal({ title: `${r.staff.name} já faz parte da equipa`, who: r.staff.name, email: r.staff.email, password: r.password });
       await load();
     });
   }
 
   const toggle = (m: StaffMember) => run(async () => {
-    const r = await api.patchStaff(m.id, { active: !m.active });
-    if (r.pin) setReveal({ title: `${m.name} pode voltar a entrar`, who: m.name, pin: r.pin });
-    else flash(`${m.name} já não pode entrar. A sessão aberta termina logo.`);
+    await api.patchStaff(m.id, { active: !m.active });
+    flash(m.active ? `${m.name} já não pode entrar. A sessão aberta termina logo.` : `${m.name} pode voltar a entrar, com a mesma palavra-passe.`);
     await load();
   });
 
-  const newPin = (m: StaffMember) => run(async () => {
-    const r = await api.resetStaffPin(m.id);
-    setConfirmPin(null);
-    setReveal({ title: 'Novo PIN', who: m.name, pin: r.pin });
+  const newPassword = (m: StaffMember) => run(async () => {
+    const r = await api.resetStaffPassword(m.id);
+    setConfirmReset(null);
+    setReveal({ title: 'Nova palavra-passe', who: m.name, email: m.email ?? '', password: r.password });
   });
 
   const saveEdit = () => editing && run(async () => {
     const m = staff?.find((s) => s.id === editing.id);
     if (!m) return;
-    await api.patchStaff(m.id, { name: editing.name.trim(), ...(m.role !== 'OWNER' && editing.role !== m.role ? { role: editing.role } : {}) });
+    const newEmail = editing.email.trim().toLowerCase();
+    const r = await api.patchStaff(m.id, {
+      name: editing.name.trim(),
+      ...(newEmail && newEmail !== m.email ? { email: newEmail } : {}),
+      ...(m.role !== 'OWNER' && editing.role !== m.role ? { role: editing.role } : {}),
+    });
     setEditing(null);
-    flash('Dados guardados.');
+    // Quem ainda não tinha e-mail recebe logo uma palavra-passe
+    if (r.password) setReveal({ title: `${m.name} já pode entrar`, who: m.name, email: r.staff.email ?? newEmail, password: r.password });
+    else flash('Dados guardados.');
     await load();
   });
 
@@ -114,7 +123,7 @@ export default function EquipaPage() {
         <div className="settings__head">
           <div>
             <h2 id="h-equipa">Equipa</h2>
-            <span className="panel__sub">{staff ? `${staff.length} pessoas · ${active} podem entrar · cada uma entra na caixa com o seu PIN` : 'A carregar…'}</span>
+            <span className="panel__sub">{staff ? `${staff.length} pessoas · ${active} podem entrar · cada uma entra com o seu e-mail e palavra-passe` : 'A carregar…'}</span>
           </div>
           <div className="filters" role="radiogroup" aria-label="Filtrar por função">
             {filters.map(([id, label]) => (
@@ -151,7 +160,7 @@ export default function EquipaPage() {
                           <span className="avatar" aria-hidden="true">{initials(m.name)}</span>
                           <span>
                             <strong>{m.name}{m.isMe ? ' (eu)' : ''}</strong>
-                            <small>{since(m.createdAt)}</small>
+                            <small>{m.email ?? <span style={{ color: 'var(--danger)' }}>Sem e-mail: ainda não consegue entrar</span>} · {since(m.createdAt)}</small>
                           </span>
                         </div>
                       </th>
@@ -169,8 +178,8 @@ export default function EquipaPage() {
                       </td>
                       <td className="r">
                         <span style={{ display: 'inline-flex', gap: 6 }}>
-                          <button type="button" className="btn btn--sm" disabled={!canTouch || busy} onClick={() => setEditing({ id: m.id, name: m.name, role: m.role })} aria-label={`Editar ${m.name}`}>Editar</button>
-                          <button type="button" className="btn btn--sm" disabled={!canTouch || !m.active || busy} onClick={() => setConfirmPin(m)} aria-label={`Gerar novo PIN para ${m.name}`}>Novo PIN</button>
+                          <button type="button" className="btn btn--sm" disabled={!canTouch || busy} onClick={() => setEditing({ id: m.id, name: m.name, email: m.email ?? '', role: m.role })} aria-label={`Editar ${m.name}`}>Editar</button>
+                          <button type="button" className="btn btn--sm" disabled={!canTouch || !m.active || !m.email || busy} onClick={() => setConfirmReset(m)} aria-label={`Gerar nova palavra-passe para ${m.name}`} title={!m.email ? 'Indique primeiro o e-mail (Editar)' : undefined}>Nova palavra-passe</button>
                         </span>
                       </td>
                     </tr>
@@ -181,7 +190,7 @@ export default function EquipaPage() {
           </div>
         )}
         <span className="muted" style={{ fontSize: 13 }}>
-          Quem deixa de poder entrar fica no histórico das vendas e das contas. Ninguém vê o PIN de outra pessoa, nem o dono: só se gera um novo.
+          Quem deixa de poder entrar fica no histórico das vendas e das contas. Ninguém vê a palavra-passe de outra pessoa, nem o dono: só se gera uma nova.
         </span>
       </section>
 
@@ -191,18 +200,21 @@ export default function EquipaPage() {
             <div role="status" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               <h2>{reveal.title}</h2>
               <div className="pin-reveal">
-                <span>PIN de {reveal.who}</span>
-                <strong>{reveal.pin}</strong>
+                <span>Entrada de {reveal.who}</span>
+                <small className="muted">E-mail</small>
+                <strong className="pin-reveal__text">{reveal.email}</strong>
+                <small className="muted">Palavra-passe temporária</small>
+                <strong className="pin-reveal__text mono">{reveal.password}</strong>
               </div>
-              <span className="muted" style={{ fontSize: 13 }}>Entregue em mão. Quando fechar, o PIN não volta a aparecer; se se perder, gera-se um novo.</span>
+              <span className="muted" style={{ fontSize: 13 }}>Entregue em mão. Quando fechar, a palavra-passe não volta a aparecer. A pessoa pode mudá-la depois de entrar, em A minha conta.</span>
               <button type="button" className="btn btn--primary btn--lg" onClick={() => setReveal(null)}>Já entreguei</button>
             </div>
-          ) : confirmPin ? (
+          ) : confirmReset ? (
             <div role="alertdialog" aria-labelledby="h-cpin" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-              <h2 id="h-cpin">Novo PIN para {confirmPin.name}?</h2>
-              <span className="muted" style={{ fontSize: 14 }}>O PIN actual deixa logo de funcionar e a sessão aberta desta pessoa termina.</span>
-              <button type="button" className="btn btn--primary btn--lg" disabled={busy} onClick={() => newPin(confirmPin)}>Gerar novo PIN</button>
-              <button type="button" className="btn" onClick={() => setConfirmPin(null)}>Cancelar</button>
+              <h2 id="h-cpin">Nova palavra-passe para {confirmReset.name}?</h2>
+              <span className="muted" style={{ fontSize: 14 }}>A palavra-passe actual deixa logo de funcionar e a sessão aberta desta pessoa termina.</span>
+              <button type="button" className="btn btn--primary btn--lg" disabled={busy} onClick={() => newPassword(confirmReset)}>Gerar nova palavra-passe</button>
+              <button type="button" className="btn" onClick={() => setConfirmReset(null)}>Cancelar</button>
             </div>
           ) : editing ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -210,6 +222,10 @@ export default function EquipaPage() {
               <label className="field">
                 Nome
                 <input className="input" value={editing.name} maxLength={60} onChange={(e) => setEditing({ ...editing, name: e.target.value })} />
+              </label>
+              <label className="field">
+                E-mail de entrada
+                <input className="input" type="email" autoCapitalize="none" value={editing.email} maxLength={120} onChange={(e) => setEditing({ ...editing, email: e.target.value })} placeholder="nome@exemplo.ao" />
               </label>
               {editing.role !== 'OWNER' && editing.id !== session?.staff.id && (
                 <fieldset style={{ margin: 0, padding: 0, border: 0, display: 'flex', flexDirection: 'column', gap: 8 }} role="radiogroup">
@@ -222,7 +238,7 @@ export default function EquipaPage() {
                   ))}
                 </fieldset>
               )}
-              <button type="button" className="btn btn--primary btn--lg" disabled={busy || editing.name.trim().length < 2} onClick={saveEdit}>Guardar</button>
+              <button type="button" className="btn btn--primary btn--lg" disabled={busy || editing.name.trim().length < 2 || (!!editing.email.trim() && !EMAIL_RE.test(editing.email.trim()))} onClick={saveEdit}>Guardar</button>
               <button type="button" className="btn" onClick={() => setEditing(null)}>Cancelar</button>
             </div>
           ) : (
@@ -231,6 +247,11 @@ export default function EquipaPage() {
               <label className="field">
                 Nome
                 <input className="input" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="Ex.: Joana Mbala" />
+              </label>
+              <label className="field">
+                E-mail
+                <input className="input" type="email" autoCapitalize="none" value={email} maxLength={120} onChange={(e) => setEmail(e.target.value)} placeholder="joana@exemplo.ao" />
+                <small>É com ele que a pessoa entra. Não pode ser o de outra pessoa.</small>
               </label>
               <fieldset style={{ margin: 0, padding: 0, border: 0, display: 'flex', flexDirection: 'column', gap: 8 }} role="radiogroup">
                 <legend className="field" style={{ marginBottom: 6 }}>Função</legend>
@@ -241,8 +262,8 @@ export default function EquipaPage() {
                   </button>
                 ))}
               </fieldset>
-              <button type="submit" className="btn btn--primary btn--lg" disabled={busy || name.trim().length < 2}>Criar e mostrar o PIN</button>
-              <span className="muted" style={{ fontSize: 12 }}>O sistema gera um PIN de 6 dígitos, diferente dos outros da equipa. Aparece uma vez: entregue-o em mão.</span>
+              <button type="submit" className="btn btn--primary btn--lg" disabled={busy || name.trim().length < 2 || !EMAIL_RE.test(email.trim())}>Criar e mostrar a palavra-passe</button>
+              <span className="muted" style={{ fontSize: 12 }}>O sistema gera uma palavra-passe temporária. Aparece uma vez: entregue-a em mão.</span>
             </form>
           )}
         </div>

@@ -93,13 +93,14 @@ function NewTenant() {
               <div className="grid-2">
                 <label className="field">Nome do dono ou gerente
                   <input className="input" required maxLength={80} value={form.contactName} onChange={(e) => set('contactName', e.target.value)} />
-                  <span className="field__hint">Fica como a conta do dono na caixa.</span>
+                  <span className="field__hint">Fica como a conta do dono na caixa e na cozinha.</span>
                 </label>
                 <label className="field">Telefone
                   <input className="input" type="tel" maxLength={30} placeholder="+244 9xx xxx xxx" value={form.contactPhone} onChange={(e) => set('contactPhone', e.target.value)} />
                 </label>
-                <label className="field">Email
-                  <input className="input" type="email" maxLength={120} value={form.contactEmail} onChange={(e) => set('contactEmail', e.target.value)} />
+                <label className="field">E-mail do dono
+                  <input className="input" type="email" required maxLength={120} autoCapitalize="none" value={form.contactEmail} onChange={(e) => set('contactEmail', e.target.value)} />
+                  <span className="field__hint">É com ele que o dono entra na caixa. Não pode ser de outra pessoa.</span>
                 </label>
                 <label className="field">NIF
                   <input className="input" maxLength={20} value={form.nif} onChange={(e) => set('nif', e.target.value)} />
@@ -138,7 +139,7 @@ function NewTenant() {
               </label>
             </div>
           </section>
-          <div className="alert alert--warn">No fim aparecem o <strong>PIN do dono</strong> e o <strong>código da cozinha</strong>. Só se vêem uma vez: imprima ou anote a folha de entrega.</div>
+          <div className="alert alert--warn">No fim aparecem a <strong>palavra-passe temporária do dono</strong> e o <strong>código da cozinha</strong>. Só se vêem uma vez: imprima ou anote a folha de entrega.</div>
           <button className="btn btn--primary btn--lg btn--block" disabled={busy}>{busy ? 'A criar…' : 'Criar restaurante'}</button>
         </aside>
       </div>
@@ -154,7 +155,7 @@ function CreatedView({ created, brandName }: { created: Created; brandName: stri
       <div className="page__head no-print">
         <div>
           <h1 className="page__title">{created.tenant.name} está pronto</h1>
-          <p className="page__sub">Entregue estes dados ao dono. O PIN e o código não voltam a aparecer (pode gerar novos na ficha do restaurante).</p>
+          <p className="page__sub">Entregue estes dados ao dono. A palavra-passe e o código não voltam a aparecer (pode gerar novos na ficha do restaurante).</p>
         </div>
         <div className="page__spacer" />
         <button type="button" className="btn btn--lg" onClick={() => window.print()}><Icon name="print" /> Imprimir folha e QR</button>
@@ -171,14 +172,15 @@ function CreatedView({ created, brandName }: { created: Created; brandName: stri
           <div className="card__head"><h2 className="card__title">Acessos</h2></div>
           <div className="card__body">
             <div className="secret">
-              <span className="secret__label">PIN do dono · {c.ownerName}</span>
-              <div className="secret__row"><span className="secret__value mono">{c.ownerPin}</span><span className="no-print"><CopyButton text={c.ownerPin} /></span></div>
-              <span className="muted" style={{ fontSize: 12.5 }}>Entra na caixa (POS) com este PIN. Depois cria os PINs da equipa.</span>
+              <span className="secret__label">Entrada do dono · {c.ownerName}</span>
+              <div className="secret__row"><span className="secret__value mono" style={{ fontSize: 16 }}>{c.ownerEmail}</span></div>
+              <div className="secret__row"><span className="secret__value mono">{c.ownerPassword}</span><span className="no-print"><CopyButton text={c.ownerPassword} /></span></div>
+              <span className="muted" style={{ fontSize: 12.5 }}>Entra na caixa (POS) com este e-mail e esta palavra-passe temporária, e muda-a em A minha conta. Depois cria a equipa.</span>
             </div>
             <div className="secret">
               <span className="secret__label">Código da cozinha</span>
               <div className="secret__row"><span className="secret__value mono">{c.kitchenCode}</span><span className="no-print"><CopyButton text={c.kitchenCode} /></span></div>
-              <span className="muted" style={{ fontSize: 12.5 }}>Escreve-se uma vez em cada ecrã da cozinha, com o endereço <strong className="mono">{created.tenant.slug}</strong>.</span>
+              <span className="muted" style={{ fontSize: 12.5 }}>Alternativa ao e-mail no ecrã da cozinha: escreve-se uma vez em cada ecrã, com o endereço <strong className="mono">{created.tenant.slug}</strong>.</span>
             </div>
           </div>
         </section>
@@ -186,11 +188,11 @@ function CreatedView({ created, brandName }: { created: Created; brandName: stri
           <div className="card__head"><h2 className="card__title">Próximos passos do dono</h2></div>
           <div className="card__body">
             <ol style={{ margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 6 }}>
-              <li>Entrar na caixa com o PIN e criar a equipa.</li>
+              <li>Entrar na caixa com o e-mail e a palavra-passe, e criar a equipa.</li>
               <li>Pôr os pratos, preços e fotos (Produtos).</li>
               <li>Ajustar as mesas na planta da sala.</li>
               <li>Imprimir os QR e colá-los nas mesas.</li>
-              <li>Emparelhar os ecrãs da cozinha com o código.</li>
+              <li>Abrir o ecrã da cozinha com a conta da cozinha (ou com o código).</li>
             </ol>
           </div>
         </section>

@@ -22,15 +22,15 @@ export interface TenantDetail {
   domain: string | null; nif: string | null; contactName: string | null; contactPhone: string | null; contactEmail: string | null;
   kitchenPaired: boolean; brand: { id: string; name: string; slug: string; domain: string | null } | null; menuHost: string | null;
   tables: Array<{ id: string; label: string; zone: string; url: string }>;
-  staff: Array<{ id: string; name: string; role: string; active: boolean }>;
+  staff: Array<{ id: string; name: string; email: string | null; role: string; active: boolean }>;
 }
 export interface NewTenantInput {
-  brandId?: string; name: string; slug: string; plan: Plan; nif?: string; contactName: string; contactPhone?: string; contactEmail?: string;
+  brandId?: string; name: string; slug: string; plan: Plan; nif?: string; contactName: string; contactPhone?: string; contactEmail: string;
   tables: number; sampleMenu: boolean;
 }
 export interface Created {
   tenant: { id: string; slug: string; name: string };
-  credentials: { ownerName: string; ownerPin: string; kitchenCode: string };
+  credentials: { ownerName: string; ownerEmail: string; ownerPassword: string; kitchenCode: string };
   tables: Array<{ label: string; url: string }>;
 }
 export interface AccountRow { id: string; email: string; name: string; role: Role; brandId: string | null; brandName: string | null; active: boolean; lastLoginAt: string | null }
@@ -90,7 +90,8 @@ export const api = {
     call<{ ok: true }>(`/platform/tenants/${id}`, patch(data)),
   suspend: (id: string, reason: string) => call<{ status: Status }>(`/platform/tenants/${id}/suspend`, post({ reason })),
   reactivate: (id: string) => call<{ status: Status }>(`/platform/tenants/${id}/reactivate`, post()),
-  ownerPin: (id: string) => call<{ ownerName: string; ownerPin: string }>(`/platform/tenants/${id}/owner-pin`, post()),
+  ownerPassword: (id: string, email?: string) =>
+    call<{ ownerName: string; ownerEmail: string; ownerPassword: string }>(`/platform/tenants/${id}/owner-password`, post(email ? { email } : {})),
   kitchenCode: (id: string) => call<{ kitchenCode: string }>(`/platform/tenants/${id}/kitchen-code`, post()),
   addTables: (id: string, count: number) => call<{ added: number }>(`/platform/tenants/${id}/tables`, post({ count })),
 

@@ -144,11 +144,14 @@ button:disabled { cursor: not-allowed; opacity: 0.5; }
 /* ---------- Login ---------- */
 .login { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: var(--bg); }
 .login__card { width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 18px; align-items: stretch; text-align: center; }
-.pin-dots { display: flex; justify-content: center; gap: 14px; height: 20px; }
-.pin-dots span { width: 16px; height: 16px; border-radius: 99px; border: 2px solid var(--muted); }
-.pin-dots span[data-on='true'] { background: var(--primary); border-color: var(--primary); }
-.pinpad { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.pinpad button { min-height: 64px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); font-size: 24px; font-weight: 700; }
+.login__form .field { text-align: left; }
+.input-affix__btn { padding: 0 14px; align-self: stretch; }
+.pick-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; max-height: 52vh; overflow-y: auto; text-align: left; }
+.pick-list__item { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; text-align: left; }
+.pick-list__item > span:first-child { display: flex; flex-direction: column; gap: 2px; }
+.pick-list__item .muted { font-size: 12.5px; }
+.pick-list__item:hover:not(:disabled) { border-color: var(--primary); }
+.pick-list__item:disabled { opacity: 0.6; cursor: wait; }
 
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); padding: 12px 18px; border-radius: var(--radius); background: var(--text); color: var(--bg); font-weight: 600; box-shadow: 0 8px 24px rgb(0 0 0 / 0.2); z-index: 10; }
 .login__logo { margin: 0 auto; }
@@ -375,6 +378,9 @@ button:disabled { cursor: not-allowed; opacity: 0.5; }
 .pin-reveal { padding: 16px; border-radius: var(--radius); border: 1px dashed var(--muted); background: var(--soft); display: flex; flex-direction: column; gap: 6px; }
 .pin-reveal span { font-size: 12px; font-weight: 800; letter-spacing: 0.04em; color: var(--primary-text); text-transform: uppercase; }
 .pin-reveal strong { font-size: 40px; letter-spacing: 0.2em; font-variant-numeric: tabular-nums; }
+.pin-reveal small { font-size: 12px; font-weight: 600; margin-top: 4px; }
+.pin-reveal .pin-reveal__text { font-size: 20px; letter-spacing: 0.02em; word-break: break-all; user-select: all; }
+.pin-reveal .mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
 /* Mesas */
 .editor-floor { position: relative; height: 560px; border-radius: var(--radius); background-color: var(--floor); background-image: radial-gradient(var(--line) 1.2px, transparent 1.2px); background-size: 20px 20px; overflow: auto; border: 1px solid var(--line); touch-action: none; }
 .editor-floor__canvas { position: relative; }

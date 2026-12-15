@@ -20,7 +20,8 @@ O produto é revendido como **9 marcas white-label**: o mesmo software, com 9 id
 |---|---|
 | API multi-tenant (NestJS + Prisma + PostgreSQL com RLS) | ✅ Feito, com commit |
 | Ecrã da cozinha (KDS), offline-first | ✅ Feito, com commit |
-| POS da sala: salão, pedidos, pagamentos, login por PIN | ✅ Feito, com commit `cf45e41` |
+| POS da sala: salão, pedidos, pagamentos | ✅ Feito, com commit `cf45e41` |
+| Entrada com e-mail e palavra-passe em todos os painéis + administrador geral | ✅ Com commit (`4b22616` backend · "Entrada com e-mail" frontend) |
 | Painel de gestão (dashboard) | 🟡 Programado, com commit; falta verificar como Gerente |
 | Cadastro de produtos (lista + ficha com fotos, vídeo e 3D) | 🟡 Programado, com commit; falta verificar como Gerente |
 | Novo menu do cliente + confirmação do pedido pelo empregado | 🟡 Com commit; falta testar a caixa com PIN e a AR num telemóvel |
@@ -36,6 +37,31 @@ O produto é revendido como **9 marcas white-label**: o mesmo software, com 9 id
 ---
 
 ## O que está feito
+
+### Entrada com e-mail e palavra-passe e administrador geral (15/12/2026, commit `4b22616` backend · "Entrada com e-mail" frontend)
+- **Pedido:** acabar com o PIN; entrar em todos os painéis com e-mail e palavra-passe; uma conta de administrador que entra em tudo, para testes.
+- **Como funciona:**
+  - **Equipa:** entra no POS e no ecrã da cozinha só com e-mail e palavra-passe. O e-mail é único em toda a plataforma, por isso já não se pede o código do restaurante.
+  - **Administrador geral** (conta ADMIN do portal, definida em `backend/.env`: `SUPERADMIN_EMAIL` / `SUPERADMIN_PASSWORD`; recriar com `pnpm superadmin`): entra no portal e, com o mesmo e-mail, no POS e na cozinha de **qualquer** restaurante, como dono. Escolhe o restaurante depois de entrar; "Trocar" na barra lateral volta à escolha.
+  - **Por dentro:** o administrador fica com uma entrada própria em cada restaurante onde entra (`staff_users.platform_user_id`). Não aparece na lista da equipa e deixa de funcionar se a conta do portal for desactivada.
+  - **Login sem restaurante:** uma política RLS `staff_login` deixa ler só a linha do e-mail indicado na transacção (`app.login_email`).
+- **Mudanças no backend** (migração `20261215090000_login_email`):
+  - `POST /auth/login`, `GET /auth/admin/restaurants`, `POST /auth/admin/enter` e `POST /auth/password`. O `/auth/pin` saiu.
+  - Equipa: e-mail obrigatório e palavra-passe temporária mostrada uma vez (`POST /admin/settings/staff/:id/password`).
+  - Portal: o e-mail do dono passa a ser obrigatório; `POST /platform/tenants/:id/owner-password`.
+  - O ecrã da cozinha aceita a sessão de cozinha, gerente, dono ou administrador; o código da cozinha fica como alternativa.
+- **Mudanças no frontend:**
+  - POS: nova entrada; escolha do restaurante para o administrador; Equipa com e-mail; nova página "A minha conta" para mudar a palavra-passe.
+  - KDS: entrada por e-mail.
+  - Portal: e-mail do dono e folha de entrega com e-mail e palavra-passe.
+- **Equipa antiga:** quem foi criado com PIN não tem e-mail e não consegue entrar até o dono lho pôr em Definições › Equipa › Editar. Nesse momento gera-se a palavra-passe.
+- **Seed:** a equipa de demonstração passa a ter e-mails `nome.funcao@slug.mesaviva.test`, com palavras-passe em `backend/.staff-logins.local.json`. O seed não foi corrido, porque apaga os dados dos restaurantes de demonstração.
+- **Incidente corrigido:** a primeira corrida dos testes, ainda com o PIN, suspendeu os restaurantes `demo` e `kianda` por engano. Um teste falhado passou um id vazio e o Prisma ignorou o filtro. Ambos foram reactivados. Agora o `find()` recusa um id vazio e os testes param se o restaurante de teste não existir.
+- **Verificado:**
+  - 54 testes do backend;
+  - 23 verificações da API ponta a ponta: administrador em 2 restaurantes, Definições, Relatórios e cozinha, token de um restaurante recusado noutro, criação de pessoa com e-mail, e-mail repetido recusado, permissões da Caixa, pessoa bloqueada;
+  - no Edge: entrada e escolha do restaurante, Painel, Equipa e ecrã da cozinha ao vivo;
+  - tipos do POS, KDS e portal.
 
 ### Commits (ids do repositório do frontend; o backend tem o mesmo histórico da API com outros ids)
 - `164b4e2`: estrutura inicial, com a API multi-tenant, o menu QR com 3D e o ecrã da cozinha.
@@ -324,7 +350,7 @@ Desenho aprovado no canvas (fila "Definições"). Menu **Definições** no POS, 
 
 Decisão (13/12/2026): fazer tudo **menos a facturação AGT**. Pagamento pelo TPA Multicaixa, registado na caixa.
 
-1. **Verificar com PIN:** Painel, Produtos e Ficha (Gerente); ecrã de pagamento TPA; confirmar/recusar pedidos do QR e o aviso "chama o empregado" no salão.
+1. **Verificar com uma conta de gerente** (ou com o administrador geral): Painel, Produtos e Ficha (Gerente); ecrã de pagamento TPA; confirmar/recusar pedidos do QR e o aviso "chama o empregado" no salão.
 2. **Testar a AR num telemóvel real** (Android e iPhone).
 3. **Decidir os planos e o preço** e o que cada plano inclui; depois o sistema passa a aplicar os limites.
 4. ~~Completar as Definições~~ (feito). Falta confirmar com o contabilista se a taxa de serviço leva IVA.
@@ -355,7 +381,7 @@ Decisão (13/12/2026): fazer tudo **menos a facturação AGT**. Pagamento pelo T
 
 - **Credenciais de desenvolvimento** (nunca vão para o git):
   - `backend/.env`;
-  - `backend/.staff-pins.local.json`;
+  - `backend/.staff-logins.local.json` (equipa de demonstração, depois de correr o seed);
   - `backend/.kitchen-codes.local.json`;
   - `backend/infra/db/setup-local.sql`.
 - **Valores monetários:** em cêntimos de Kz, com IVA de 14% incluído no preço.

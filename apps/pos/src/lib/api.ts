@@ -6,7 +6,12 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 const SESSION_KEY = 'pos.session';
 
 export type Role = 'OWNER' | 'MANAGER' | 'CASHIER' | 'WAITER' | 'KITCHEN';
-export interface Session { tenant: string; token: string; staff: { id: string; name: string; role: Role } }
+export interface Session { tenant: string; token: string; staff: { id: string; name: string; role: Role }; /** Entrou como administrador da plataforma */ admin?: boolean }
+/** Restaurante onde o administrador pode entrar */
+export interface AdminRestaurant { slug: string; name: string; brand: string | null }
+export type LoginResult =
+  | { kind: 'staff'; token: string; restaurant: { slug: string; name: string }; staff: Session['staff'] }
+  | { kind: 'admin'; adminToken: string; name: string; restaurants: AdminRestaurant[] };
 
 export type TableState = 'FREE' | 'OCCUPIED' | 'BILL_REQUESTED';
 export interface FloorTable {
@@ -115,7 +120,7 @@ export interface Receipt {
   payments: Array<{ method: PaymentMethod; amount: number; received: number | null; change: number | null; reference: string | null }>;
   customerNif: string | null;
 }
-export interface StaffMember { id: string; name: string; role: Role; active: boolean; createdAt: string; lastLoginAt: string | null; isMe: boolean }
+export interface StaffMember { id: string; name: string; email: string | null; role: Role; active: boolean; createdAt: string; lastLoginAt: string | null; isMe: boolean }
 export type TableShape = 'RECT' | 'ROUND';
 export interface AdminTable {
   id: string; number: number; label: string; zone: string; seats: number; shape: TableShape;
@@ -157,9 +162,18 @@ export function setSession(s: Session) {
 }
 export function clearSession() {
   localStorage.removeItem(SESSION_KEY);
+  sessionStorage.removeItem(ADMIN_KEY);
   window.dispatchEvent(new Event(SESSION_EVENT));
 }
 export function lastTenant(): string { return getSession()?.tenant ?? localStorage.getItem('pos.tenant') ?? 'demo'; }
+
+/**
+ * Token do administrador da plataforma (para trocar de restaurante sem voltar a escrever a palavra-passe).
+ * Fica só neste separador (sessionStorage) e apaga-se ao sair.
+ */
+const ADMIN_KEY = 'pos.admin';
+export const getAdminToken = () => (typeof window === 'undefined' ? null : sessionStorage.getItem(ADMIN_KEY));
+export const setAdminToken = (t: string) => sessionStorage.setItem(ADMIN_KEY, t);
 
 // ---------- HTTP ----------
 async function call<T>(path: string, init: RequestInit & { tenant?: string; auth?: boolean } = {}): Promise<T> {
@@ -216,8 +230,13 @@ export function parseQty(s: string): number {
 
 export const api = {
   tenant: (tenant: string) => call<{ slug: string; name: string; brand: { slug: string; name: string; tokens: BrandTokens } | null; logoUrl: string | null; orderingOpen: boolean; defaultPayment: PaymentMethod }>('/tenant', { tenant, auth: false }),
-  login: (tenant: string, pin: string) =>
-    call<{ token: string; staff: Session['staff'] }>('/auth/pin', { method: 'POST', tenant, auth: false, body: JSON.stringify({ pin }) }),
+  login: (email: string, password: string) => call<LoginResult>('/auth/login', { method: 'POST', auth: false, body: JSON.stringify({ email, password }) }),
+  adminRestaurants: (adminToken: string) => call<AdminRestaurant[]>('/auth/admin/restaurants', { auth: false, headers: { authorization: `Bearer ${adminToken}` } }),
+  adminEnter: (adminToken: string, restaurant: string) =>
+    call<{ token: string; restaurant: { slug: string; name: string }; staff: Session['staff'] }>('/auth/admin/enter', {
+      method: 'POST', auth: false, headers: { authorization: `Bearer ${adminToken}` }, body: JSON.stringify({ restaurant }),
+    }),
+  changePassword: (current: string, next: string) => call<{ ok: true }>('/auth/password', { method: 'POST', body: JSON.stringify({ current, next }) }),
   floor: () => call<{ zones: string[]; tables: FloorTable[] }>('/pos/floor'),
   table: (id: string) => call<TableDetail>(`/pos/tables/${id}`),
   catalog: () => call<Category[]>('/pos/catalog'),
@@ -270,10 +289,11 @@ export const api = {
     return call<{ imageUrl: string }>('/admin/settings/showcase/photo', { method: 'POST', body: form });
   },
   staff: () => call<StaffMember[]>('/admin/settings/staff'),
-  createStaff: (name: string, role: Role) => call<{ staff: { id: string; name: string; role: Role }; pin: string }>('/admin/settings/staff', { method: 'POST', body: JSON.stringify({ name, role }) }),
-  patchStaff: (id: string, p: { name?: string; role?: Role; active?: boolean }) =>
-    call<{ staff: { id: string; name: string; role: Role; active: boolean }; pin: string | null }>(`/admin/settings/staff/${id}`, { method: 'PATCH', body: JSON.stringify(p) }),
-  resetStaffPin: (id: string) => call<{ pin: string }>(`/admin/settings/staff/${id}/pin`, { method: 'POST' }),
+  createStaff: (name: string, email: string, role: Role) =>
+    call<{ staff: { id: string; name: string; email: string; role: Role }; password: string }>('/admin/settings/staff', { method: 'POST', body: JSON.stringify({ name, email, role }) }),
+  patchStaff: (id: string, p: { name?: string; email?: string; role?: Role; active?: boolean }) =>
+    call<{ staff: { id: string; name: string; email: string | null; role: Role; active: boolean }; password: string | null }>(`/admin/settings/staff/${id}`, { method: 'PATCH', body: JSON.stringify(p) }),
+  resetStaffPassword: (id: string) => call<{ password: string }>(`/admin/settings/staff/${id}/password`, { method: 'POST' }),
   adminTables: () => call<AdminTable[]>('/admin/tables'),
   createTable: (t: TableInput & { zone: string }) => call<AdminTable>('/admin/tables', { method: 'POST', body: JSON.stringify(t) }),
   updateTable: (id: string, t: TableInput) => call(`/admin/tables/${id}`, { method: 'PATCH', body: JSON.stringify(t) }),
