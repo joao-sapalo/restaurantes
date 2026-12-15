@@ -4,7 +4,7 @@ import { AppFrame } from '../components/AppFrame';
 import { BrandProvider } from '../lib/brand';
 import './globals.css';
 
-export const metadata: Metadata = { title: 'POS' };
+export const metadata: Metadata = { title: 'POS', robots: { index: false, follow: false } };
 export const viewport: Viewport = { width: 'device-width', initialScale: 1 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

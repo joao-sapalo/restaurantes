@@ -1,7 +1,11 @@
+import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { MenuApp } from '../../../components/MenuApp';
 
 import { apiFor, isLocal } from '../../../lib/net';
+
+/** A página de uma mesa só se abre pelo QR: nunca aparece nos motores de busca. */
+export const metadata: Metadata = { title: 'Menu', robots: { index: false, follow: false } };
 
 /** Endereço → restaurante (sabores.marcax.ao → sabores). A API guarda a resposta em cache 60 s. */
 async function slugForHost(host: string): Promise<string | null> {

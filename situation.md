@@ -38,6 +38,43 @@ O produto é revendido como **9 marcas white-label**: o mesmo software, com 9 id
 
 ## O que está feito
 
+### Vistoria de segurança, robots.txt e SEO (15/12/2026, sem commit)
+- **Já estava bem:**
+  - SQL injection: todas as queries usam parâmetros, sem concatenar texto do utilizador;
+  - palavras-passe guardadas com scrypt e comparadas em tempo constante;
+  - sessões assinadas (HS256) e verificadas na base a cada 15 s;
+  - RLS por restaurante, e o token tem de ser do restaurante do pedido;
+  - permissões por função em todas as rotas de gestão;
+  - uploads verificados pelos primeiros bytes, com tamanho limitado e nomes aleatórios;
+  - bloqueio do login ao fim de 8 falhas (por IP e por e-mail) e do código da cozinha ao fim de 10;
+  - CORS fechado em produção;
+  - JSON-LD da montra escapado.
+- **Novo no backend** (`src/infrastructure/http-security.ts`):
+  - cabeçalhos de segurança: nosniff, X-Frame-Options DENY, CSP `default-src 'none'`, Referrer-Policy, CORP (a média continua `cross-origin`) e HSTS em produção;
+  - o cabeçalho `x-powered-by` deixou de ser enviado;
+  - limite de pedidos por IP e por minuto: geral 600, login 20, acções do cliente na mesa 30. Ajusta-se com `RATE_LIMIT_*` e responde 429 com Retry-After;
+  - `TRUST_PROXY` para usar atrás de Nginx ou Cloudflare;
+  - corpo JSON até 100 KB;
+  - limpeza de minuto a minuto das tentativas de login guardadas em memória;
+  - em produção, um pedido sem `x-tenant` já não cai no restaurante demo.
+- **Bibliotecas do backend:**
+  - multer, body-parser, qs e file-type forçados para versões corrigidas;
+  - zod passou de 3 para 4.6.
+  - **Falta:** @nestjs/core (moderada, precisa do NestJS 11) e deepmerge-ts/effect (vêm com o Prisma CLI e só correm nas migrações).
+- **Frontend:**
+  - cabeçalhos de segurança em todas as apps (`security-headers.mjs`); o menu pode usar a câmara para a realidade aumentada;
+  - robots.txt: o POS, a cozinha e o portal pedem para não ser indexados (`Disallow: /` e noindex). O menu deixa indexar a montra, mas não as mesas (`/t/`);
+  - sitemap.xml no menu;
+  - SEO da montra: canonical, Open Graph pt_AO e cartão do Twitter;
+  - o PostCSS foi forçado para 8.5.23: `pnpm audit` não encontra vulnerabilidades.
+- **Testes:**
+  - 64 testes do backend, com 6 novos;
+  - tipos das 4 apps;
+  - API, menu e POS temporários: cabeçalhos, 413 para corpos grandes, CORS da rede local, robots e sitemap;
+  - a mesa do Kianda abriu no Edge com fotos e sem erros;
+  - login de administrador no POS até ao Painel, com os avisos em tempo real a funcionar.
+- **Fica para a infraestrutura:** DDoS a sério (Cloudflare ou o fornecedor do servidor), HTTPS e backups.
+
 ### QR das mesas pela rede local e guia actualizado (15/12/2026, sem commit)
 - **Pedido:** abrir o menu num telemóvel ligado ao mesmo Wi-Fi que o computador. Cada QR deve levar o IP e a porta.
 - **Backend:** `src/infrastructure/dev-network.ts`. Em desenvolvimento:

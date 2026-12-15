@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-export const metadata = { title: 'Cozinha · MesaViva', description: 'Ecrã da cozinha (KDS)' };
+export const metadata = { title: 'Cozinha · MesaViva', description: 'Ecrã da cozinha (KDS)', robots: { index: false, follow: false } };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

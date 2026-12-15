@@ -35,10 +35,17 @@ export async function generateMetadata({ searchParams }: { searchParams: Search 
   const s = tenant ? await loadShowcase(tenant, host) : null;
   if (!s) return { title: 'Menu' };
   const first = s.scenes[0];
+  const description = (first?.body ?? first?.title ?? `${s.name}: menu, fotografias e reservas pelo WhatsApp.`).slice(0, 160);
+  const local = isLocal(host);
+  const url = local ? undefined : `https://${host}/`;
   return {
     title: s.name,
-    description: first?.body ?? first?.title ?? `${s.name}: reservas pelo WhatsApp.`,
-    openGraph: { title: s.name, description: first?.title, images: first ? [first.imageUrl] : [] },
+    description,
+    alternates: url ? { canonical: url } : undefined,
+    // Em testes (localhost ou IP da rede) nada se indexa
+    robots: local ? { index: false, follow: false } : { index: true, follow: true },
+    openGraph: { type: 'website', locale: 'pt_AO', siteName: s.name, title: s.name, description, url, images: first ? [first.imageUrl] : [] },
+    twitter: { card: first ? 'summary_large_image' : 'summary', title: s.name, description, images: first ? [first.imageUrl] : [] },
   };
 }
 
