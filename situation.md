@@ -62,6 +62,13 @@ O produto é revendido como **9 marcas white-label**: o mesmo software, com 9 id
   - frontend: build de produção das 3 apps;
   - o POS a falar com a API a partir das pastas novas.
 
+### Guia de utilização e entrada com PIN de 6 dígitos (14/12/2026, commit "Entrada com PIN de 6 dígitos" frontend)
+- **Guia de utilização** para todas as funções (dono, gerente, caixa, empregado, cozinha, revendedor), num doc privado: https://claude.ai/artifact/DLNUCMu1QbmgcDdEV7QJB6. Tem o ciclo de um pedido em diagrama, cada ecrã passo a passo, problemas comuns e segurança.
+- **Erro corrigido na entrada do POS:** os PINs novos (Definições e portal) têm 6 dígitos, mas a entrada enviava o PIN aos 4, por isso quem recebia um PIN novo não conseguia entrar. Agora aceita 4 a 6 dígitos: entra sozinho aos 6, e com o botão Entrar ou a tecla Enter nos mais curtos.
+- **Código do restaurante:** num aparelho novo, a entrada pede o código do restaurante (o que está na folha de entrega) e mostra o nome quando está certo. Antes, escondia o campo em produção e usava o restaurante de demonstração. O código só fica guardado depois de uma entrada válida.
+- **Ecrã da cozinha:** a ajuda de emparelhamento passa a apontar para a folha de entrega (antes falava num "backoffice" que não existe).
+- **Verificado:** no Edge, num aparelho limpo (código errado, código certo, PIN errado de 4 e de 6 dígitos); tipos do POS.
+
 ### Fluxo do POS: navegação sem recarregar, Pedidos, Caixa e Relatórios (14/12/2026, commit `85929e2` backend · "Fluxo do POS" frontend)
 Vistoria feita como cliente. O que mudou:
 - **Navegação sem recarregar.** Antes, cada página montava a sua barra lateral e a sessão começava vazia: ao clicar, o ecrã piscava e os dados voltavam a carregar.

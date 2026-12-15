@@ -36,7 +36,6 @@ export function BrandProvider({ children }: { children: ReactNode }) {
       const t = await api.tenant(tenant);
       if (t.brand) apply(t.brand.tokens);
       setState({ restaurant: t.name, brandName: t.brand?.name ?? '', glyph: t.brand?.tokens.glyph ?? '', defaultPayment: t.defaultPayment ?? 'CARD_TPA' });
-      localStorage.setItem('pos.tenant', tenant);
       return true;
     } catch {
       setState({ restaurant: '', brandName: '', glyph: '', defaultPayment: 'CARD_TPA' });
@@ -46,8 +45,9 @@ export function BrandProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const s = localStorage.getItem('pos.session');
-    const tenant = s ? JSON.parse(s).tenant : localStorage.getItem('pos.tenant') ?? 'demo';
-    void load(tenant);
+    // Num aparelho novo não há restaurante: o ecrã de entrada pede o código
+    const tenant = s ? JSON.parse(s).tenant : localStorage.getItem('pos.tenant');
+    if (tenant) void load(tenant);
   }, [load]);
 
   return <BrandContext.Provider value={{ ...state, load }}>{children}</BrandContext.Provider>;

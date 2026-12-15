@@ -54,7 +54,7 @@ function PairingScreen({ onPaired }: { onPaired(p: Pairing): void }) {
     <main style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 24 }}>
       <form onSubmit={submit} style={{ width: '100%', maxWidth: 380, display: 'grid', gap: 14 }}>
         <h1 style={{ margin: 0 }}>Emparelhar ecrã da cozinha</h1>
-        <p style={{ margin: 0, color: '#A1A1AA' }}>Introduza o identificador do restaurante e o código da cozinha (no backoffice).</p>
+        <p style={{ margin: 0, color: '#A1A1AA' }}>Introduza o código do restaurante e o código da cozinha (estão na folha de entrega do restaurante).</p>
         <label>Restaurante<input style={input} value={slug} onChange={(e) => setSlug(e.target.value)} placeholder="ex.: demo" required autoFocus /></label>
         <label>Código da cozinha<input style={{ ...input, letterSpacing: 2, textTransform: 'uppercase' }} value={code} onChange={(e) => setCode(e.target.value)} placeholder="XXXX-XXXX-XXXX" required autoComplete="off" /></label>
         {error && <p role="alert" style={{ margin: 0, color: '#F87171' }}>{error}</p>}
