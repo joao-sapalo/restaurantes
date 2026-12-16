@@ -101,7 +101,7 @@ function TableMenu({ restaurant, tokens }: { restaurant: Restaurant; tokens: Bra
   const onCallWaiter = useCallback(async () => {
     try {
       await callWaiter();
-      flash('O empregado foi avisado.');
+      flash('O garçon foi avisado.');
       void refresh();
     } catch (e) {
       flash((e as Error).message);
@@ -110,7 +110,7 @@ function TableMenu({ restaurant, tokens }: { restaurant: Restaurant; tokens: Bra
   const onRequestBill = useCallback(async () => {
     try {
       await requestBill();
-      flash('Pedido de conta enviado ao empregado.');
+      flash('Pedido de conta enviado ao garçon.');
       void refresh();
     } catch (e) {
       flash((e as Error).message);

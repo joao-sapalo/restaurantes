@@ -4,18 +4,18 @@ import { Icon } from './icons';
 
 const STEPS: Array<{ label: string; reached: OrderStatus[] }> = [
   { label: 'Enviado', reached: ['PENDING_CONFIRMATION', 'CONFIRMED', 'IN_PREPARATION', 'READY', 'SERVED'] },
-  { label: 'Confirmado pelo empregado', reached: ['CONFIRMED', 'IN_PREPARATION', 'READY', 'SERVED'] },
+  { label: 'Confirmado pelo garçon', reached: ['CONFIRMED', 'IN_PREPARATION', 'READY', 'SERVED'] },
   { label: 'Na cozinha', reached: ['IN_PREPARATION', 'READY', 'SERVED'] },
   { label: 'Pronto a servir', reached: ['READY', 'SERVED'] },
   { label: 'Servido', reached: ['SERVED'] },
 ];
 const HEADLINE: Record<OrderStatus, [string, string]> = {
-  PENDING_CONFIRMATION: ['Pedido enviado', 'À espera que o empregado confirme.'],
+  PENDING_CONFIRMATION: ['Pedido enviado', 'À espera que o garçon confirme.'],
   CONFIRMED: ['Pedido confirmado', 'Vai já para a cozinha.'],
   IN_PREPARATION: ['Na cozinha', 'O seu pedido está a ser preparado.'],
-  READY: ['Pronto!', 'O empregado está a trazer o seu pedido.'],
+  READY: ['Pronto!', 'O garçon está a trazer o seu pedido.'],
   SERVED: ['Bom apetite', 'Tudo servido. Pode pedir mais quando quiser.'],
-  CANCELLED: ['Pedido não confirmado', 'O empregado não confirmou este pedido. Fale com ele, se precisar.'],
+  CANCELLED: ['Pedido não confirmado', 'O garçon não confirmou este pedido. Fale com ele, se precisar.'],
 };
 const SHORT: Record<OrderStatus, string> = {
   PENDING_CONFIRMATION: 'A confirmar', CONFIRMED: 'Confirmado', IN_PREPARATION: 'Na cozinha', READY: 'Pronto', SERVED: 'Servido', CANCELLED: 'Não confirmado',
@@ -114,7 +114,7 @@ export function StatusScreen({ session, tableLabel, waiterCalled, onMenu, onCall
           ))}
           <div className="mv-bill-total"><span>Total até agora</span><span className="num">{kz(session.tab.total)}</span></div>
           {session.tab.paid > 0 && <div className="mv-bill-row"><span>Já pago</span><span className="num">−{kz(session.tab.paid)}</span></div>}
-          <span className="mv-small">Paga no fim, com cartão Multicaixa no TPA do empregado.</span>
+          <span className="mv-small">Paga no fim, com cartão Multicaixa no TPA do garçon.</span>
         </section>
       )}
 
@@ -122,7 +122,7 @@ export function StatusScreen({ session, tableLabel, waiterCalled, onMenu, onCall
         <div className="mv-dock__inner">
           <button type="button" className="mv-cta" onClick={onMenu}>Pedir mais</button>
           <div className="mv-row">
-            <button type="button" className="mv-cta mv-cta--ghost" onClick={onCallWaiter}>{waiterCalled ? 'Empregado a caminho' : 'Chamar empregado'}</button>
+            <button type="button" className="mv-cta mv-cta--ghost" onClick={onCallWaiter}>{waiterCalled ? 'Garçon a caminho' : 'Chamar o garçon'}</button>
             <button type="button" className="mv-cta mv-cta--ghost" onClick={() => { if (canAskBill) onRequestBill(); }} aria-disabled={!canAskBill}>
               {billRequested ? 'Conta pedida' : 'Pedir a conta'}
             </button>

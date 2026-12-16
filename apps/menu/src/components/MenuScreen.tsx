@@ -74,8 +74,8 @@ export function MenuScreen({ restaurant, tokens, tableLabel, menu, session, wait
             {restaurant.showcase ? <> · <a className="mv-head__link" href={showcaseHref(restaurant.slug)}>Conhecer o restaurante</a></> : null}
           </span>
         </div>
-        <button type="button" className="mv-pill" onClick={onCallWaiter} aria-pressed={waiterCalled} aria-label={waiterCalled ? 'Empregado a caminho' : 'Chamar empregado'}>
-          <Icon name="bell" /> {waiterCalled ? 'A caminho' : 'Empregado'}
+        <button type="button" className="mv-pill" onClick={onCallWaiter} aria-pressed={waiterCalled} aria-label={waiterCalled ? 'Garçon a caminho' : 'Chamar o garçon'}>
+          <Icon name="bell" /> {waiterCalled ? 'A caminho' : 'Chamar o garçon'}
         </button>
       </header>
       {restaurant.orderingOpen === false && (
@@ -148,7 +148,7 @@ export function MenuScreen({ restaurant, tokens, tableLabel, menu, session, wait
                 </button>
               ))}
             </div>
-            <p className="mv-small" style={{ margin: 0 }}>A informação vem do restaurante. Em caso de alergia grave, confirme sempre com o empregado.</p>
+            <p className="mv-small" style={{ margin: 0 }}>A informação vem do restaurante. Em caso de alergia grave, confirme sempre com o garçon.</p>
             <button type="button" className="mv-cta" onClick={() => setSheet(false)}>
               {avoid.length ? `Ver menu sem ${avoid.length} alergénio${avoid.length > 1 ? 's' : ''}` : 'Ver menu'}
             </button>

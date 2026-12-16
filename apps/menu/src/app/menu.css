@@ -21,7 +21,8 @@ button:disabled, [aria-disabled='true'] { cursor: not-allowed; }
 .mv-head { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px; padding: 14px 16px; background: var(--mv-surface); border-bottom: 1px solid var(--mv-line); }
 .mv-logo { width: 40px; height: 40px; flex-shrink: 0; border-radius: var(--mv-radius); background: var(--mv-primary); color: var(--mv-on-primary); display: grid; place-items: center; }
 .mv-head__text { display: flex; flex-direction: column; flex-grow: 1; min-width: 0; }
-.mv-head__title { font-size: 17px; font-weight: 800; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mv-head__title { font-size: 17px; font-weight: 800; margin: 0; line-height: 1.15; overflow-wrap: anywhere; }
+@media (max-width: 400px) { .mv-head__title { font-size: 15px; } .mv-head .mv-pill { padding: 0 10px; } }
 .mv-head__sub { font-size: 13px; color: var(--mv-muted); }
 .mv-head__link { color: var(--mv-primary-text); font-weight: 600; text-underline-offset: 2px; }
 .mv-round { width: 44px; height: 44px; flex-shrink: 0; border-radius: 999px; border: 1px solid var(--mv-line); background: var(--mv-surface); display: grid; place-items: center; }

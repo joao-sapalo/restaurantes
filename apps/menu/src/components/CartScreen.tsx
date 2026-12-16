@@ -60,11 +60,11 @@ export function CartScreen({ restaurant, tableLabel, onBack, onMenu, onSent }: {
 
       <div className="mv-card">
         <div className="mv-total"><span>Total</span><span className="num">{kz(cart.total)}</span></div>
-        <span className="mv-small">IVA incluído. Paga no fim, com cartão Multicaixa no TPA do empregado.</span>
+        <span className="mv-small">IVA incluído. Paga no fim, com cartão Multicaixa no TPA do garçon.</span>
       </div>
       <div className="mv-callout">
         <Icon name="info" />
-        <span>O empregado confirma o pedido e envia-o para a cozinha. Pode acompanhar tudo neste ecrã.</span>
+        <span>O garçon confirma o pedido e envia-o para a cozinha. Pode acompanhar tudo neste ecrã.</span>
       </div>
       {closed && (
         <div className="mv-closed" role="status">
