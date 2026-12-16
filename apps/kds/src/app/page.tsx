@@ -79,7 +79,7 @@ function LoginScreen({ onPaired }: { onPaired(p: Pairing): void }) {
   const shell = (children: React.ReactNode) => (
     <main style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 24 }}>
       <div style={{ width: '100%', maxWidth: 400, display: 'grid', gap: 14 }}>
-        <img src="/abt-logo.png" alt="ABT Restaurante" width={96} height={96} style={{ justifySelf: 'center', borderRadius: 20 }} />
+        <img src="/abt-logo-vertical-negativo.svg" alt="ABT Restaurante" width={150} height={183} style={{ justifySelf: 'center', marginBottom: 6 }} />
         {children}
       </div>
     </main>

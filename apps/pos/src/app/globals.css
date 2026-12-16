@@ -164,6 +164,9 @@ button:disabled { cursor: not-allowed; opacity: 0.5; }
 
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); padding: 12px 18px; border-radius: var(--radius); background: var(--text); color: var(--bg); font-weight: 600; box-shadow: 0 8px 24px rgb(0 0 0 / 0.2); z-index: 10; }
 .login__logo { margin: 0 auto; }
+/* Logótipo completo do ABT Restaurante (selo com o nome) no ecrã de entrada */
+.login__brand { display: block; width: 170px; height: auto; margin: 0 auto 4px; }
+@media (max-height: 700px) { .login__brand { width: 120px; } }
 .rail__brand--logo { background: transparent; padding: 0; overflow: hidden; }
 .rail__brand--logo img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .login__logo.rail__brand--logo { width: 88px; height: 88px; }
