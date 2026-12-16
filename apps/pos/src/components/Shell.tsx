@@ -5,7 +5,7 @@ import { useBrand } from '../lib/brand';
 import { useCurrentSession } from '../lib/session';
 import { Icon } from './icons';
 
-const ROLE_LABEL: Record<string, string> = { OWNER: 'Dono', MANAGER: 'Gerente', CASHIER: 'Caixa', WAITER: 'Empregado', KITCHEN: 'Cozinha' };
+const ROLE_LABEL: Record<string, string> = { OWNER: 'Dono', MANAGER: 'Gerente', CASHIER: 'Caixa', WAITER: 'Garçon', KITCHEN: 'Cozinha' };
 
 /**
  * Cabeçalho e área de conteúdo de um ecrã do POS. A barra lateral é do AppFrame (fica montada entre ecrãs).

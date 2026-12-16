@@ -234,7 +234,7 @@ export default function ProdutoFichaPage() {
                 {([
                   ['available', 'À venda', 'Desligado: aparece como esgotado e não pode ser pedido.'],
                   ['showInMenu', 'Mostrar no menu QR', 'O cliente vê e pede o prato pelo telemóvel.'],
-                  ['showInPos', 'Mostrar no POS', 'Os empregados podem lançar o prato na sala.'],
+                  ['showInPos', 'Mostrar no POS', 'Os garçons podem lançar o prato na sala.'],
                 ] as const).map(([key, label, detail]) => (
                   <button key={key} type="button" role="switch" aria-checked={form[key]} className="sw-row" onClick={() => set(key, !form[key])}>
                     <span>

@@ -147,7 +147,7 @@ export default function SalaoPage() {
               data-state={t.state}
               data-shape={t.shape}
               aria-pressed={t.id === selectedId}
-              aria-label={`${t.label}, ${STATE_LABEL[t.state]}, ${t.seats} lugares${t.waiterCalledAt ? ', chamou o empregado' : ''}${t.pendingOrders ? `, ${t.pendingOrders} pedido(s) do QR por confirmar` : ''}`}
+              aria-label={`${t.label}, ${STATE_LABEL[t.state]}, ${t.seats} lugares${t.waiterCalledAt ? ', chamou o garçon' : ''}${t.pendingOrders ? `, ${t.pendingOrders} pedido(s) do QR por confirmar` : ''}`}
               onClick={() => setSelectedId(t.id)}
               style={grid ? undefined : { left: t.x, top: t.y, width: t.w, height: t.h }}
             >
@@ -177,7 +177,7 @@ export default function SalaoPage() {
               <div className="muted">{selected.zone} · {selected.seats} lugares</div>
               {selected.waiterCalledAt && (
                 <div className="alert" role="status">
-                  O cliente chamou o empregado há {since(selected.waiterCalledAt, now)}.
+                  O cliente chamou o garçon há {since(selected.waiterCalledAt, now)}.
                   <button type="button" className="btn btn--block" style={{ marginTop: 8 }} onClick={answerWaiter}>Já fui à mesa</button>
                 </div>
               )}

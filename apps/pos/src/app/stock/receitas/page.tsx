@@ -203,7 +203,7 @@ export default function RecipesPage() {
               <div className="rules">
                 <button type="button" role="switch" className="switch" aria-checked={settings.deduct} onClick={() => toggle('deduct')}>
                   <span className="switch__track" aria-hidden="true" />
-                  <span><strong>Descontar do stock quando o pedido vai para a cozinha</strong><small>No POS, quando o pedido é lançado. Do QR, quando o empregado confirma. Pedidos recusados ou cancelados antes da cozinha não descontam.</small></span>
+                  <span><strong>Descontar do stock quando o pedido vai para a cozinha</strong><small>No POS, quando o pedido é lançado. Do QR, quando o garçon confirma. Pedidos recusados ou cancelados antes da cozinha não descontam.</small></span>
                 </button>
                 <button type="button" role="switch" className="switch" aria-checked={settings.autoOff} onClick={() => toggle('autoOff')}>
                   <span className="switch__track" aria-hidden="true" />

@@ -211,7 +211,7 @@ export default function PedidoPage() {
 
           {detail?.table.waiterCalledAt && (
             <div className="alert" role="status">
-              O cliente chamou o empregado há {since(detail.table.waiterCalledAt, now)}.
+              O cliente chamou o garçon há {since(detail.table.waiterCalledAt, now)}.
               <button type="button" className="btn btn--block" style={{ marginTop: 8 }} onClick={answerWaiter}>Já fui à mesa</button>
             </div>
           )}

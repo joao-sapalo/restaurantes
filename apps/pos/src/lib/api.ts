@@ -127,7 +127,7 @@ export interface AdminTable {
   x: number; y: number; w: number; h: number; token: string; url: string; hasOpenTab: boolean;
 }
 export type TableInput = Partial<Pick<AdminTable, 'number' | 'label' | 'zone' | 'seats' | 'shape' | 'x' | 'y' | 'w' | 'h'>>;
-export const ROLE_LABEL: Record<Role, string> = { OWNER: 'Dono', MANAGER: 'Gerente', CASHIER: 'Caixa', WAITER: 'Empregado', KITCHEN: 'Cozinha' };
+export const ROLE_LABEL: Record<Role, string> = { OWNER: 'Dono', MANAGER: 'Gerente', CASHIER: 'Caixa', WAITER: 'Garçon', KITCHEN: 'Cozinha' };
 
 export const canManage = (role?: Role) => role === 'OWNER' || role === 'MANAGER';
 /** Primeiro ecrã de cada função depois de entrar. A cozinha usa o seu próprio ecrã (KDS). */

@@ -179,7 +179,7 @@ export default function QrPage() {
         )}
         <span className="muted" style={{ fontSize: 13, display: 'inline-flex', gap: 8, alignItems: 'flex-start' }}>
           <Icon name="alert" size={16} />
-          Cada QR leva um código aleatório, não o número da mesa: não dá para adivinhar o de outra mesa. Os pedidos pelo QR esperam que um empregado os confirme.
+          Cada QR leva um código aleatório, não o número da mesa: não dá para adivinhar o de outra mesa. Os pedidos pelo QR esperam que um garçon os confirme.
         </span>
       </section>
 
