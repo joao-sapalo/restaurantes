@@ -56,6 +56,14 @@ export default function SalaoPage() {
     ro.observe(el);
     return () => ro.disconnect();
   }, [bounds]);
+  // Planta ou grelha: quando a planta fica pequena demais (mesas difíceis de tocar), mostra-se em grelha.
+  const [view, setView] = useState<'auto' | 'plan' | 'grid'>('auto');
+  useEffect(() => {
+    const v = localStorage.getItem('pos.salao.view');
+    if (v === 'plan' || v === 'grid') setView(v);
+  }, []);
+  const chooseView = (v: 'plan' | 'grid') => { setView(v); localStorage.setItem('pos.salao.view', v); };
+  const grid = view === 'grid' || (view === 'auto' && scale < 0.7);
   const selected = tables.find((t) => t.id === selectedId) ?? null;
   const counts = useMemo(() => {
     const c: Record<TableState, number> = { FREE: 0, OCCUPIED: 0, BILL_REQUESTED: 0 };
@@ -118,6 +126,10 @@ export default function SalaoPage() {
     >
       <section className="floor-wrap" aria-label="Planta da sala">
         <div className="legend">
+          <div className="segmented segmented--sm" role="group" aria-label="Ver as mesas">
+            <button type="button" className="segmented__btn" aria-pressed={!grid} onClick={() => chooseView('plan')}>Planta</button>
+            <button type="button" className="segmented__btn" aria-pressed={grid} onClick={() => chooseView('grid')}>Grelha</button>
+          </div>
           {(Object.keys(STATE_LABEL) as TableState[]).map((s) => (
             <span key={s} className="chip" data-state={s}>
               {STATE_LABEL[s]} · {counts[s]}
@@ -125,8 +137,8 @@ export default function SalaoPage() {
           ))}
         </div>
         {error && <div className="alert alert--error" role="alert">{error}</div>}
-        <div className="floor" ref={floorRef}>
-          <div className="floor__canvas" style={{ width: bounds.w, height: bounds.h, transform: `scale(${scale})` }}>
+        <div className={`floor${grid ? ' floor--grid' : ''}`} ref={floorRef}>
+          <div className="floor__canvas" style={grid ? undefined : { width: bounds.w, height: bounds.h, transform: `scale(${scale})` }}>
           {visible.map((t) => (
             <button
               key={t.id}
@@ -137,7 +149,7 @@ export default function SalaoPage() {
               aria-pressed={t.id === selectedId}
               aria-label={`${t.label}, ${STATE_LABEL[t.state]}, ${t.seats} lugares${t.waiterCalledAt ? ', chamou o empregado' : ''}${t.pendingOrders ? `, ${t.pendingOrders} pedido(s) do QR por confirmar` : ''}`}
               onClick={() => setSelectedId(t.id)}
-              style={{ left: t.x, top: t.y, width: t.w, height: t.h }}
+              style={grid ? undefined : { left: t.x, top: t.y, width: t.w, height: t.h }}
             >
               <strong>{t.number}</strong>
               <span className="num">{t.tab ? `${since(t.tab.openedAt, now)} · ${kz(t.tab.total)}` : `${t.seats} lugares`}</span>

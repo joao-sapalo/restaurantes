@@ -38,6 +38,16 @@ O produto é revendido como **9 marcas white-label**: o mesmo software, com 9 id
 
 ## O que está feito
 
+### ABT Restaurante: logótipo, marca e manuseio do POS (16/12/2026)
+- **Restaurante ABT na base local:** `pnpm abt` no backend (com a API a correr) cria a marca **ABT Restaurante** (laranja #F7801E, preto #171717, creme, Montserrat), o restaurante `abt-restaurante` (plano Profissional, 10 mesas de teste), carrega o logótipo e cria 3 categorias e 8 pratos com fotos (ementa do site do restaurante). Pode correr-se de novo sem duplicar. As credenciais do dono ficam em `backend/.abt-restaurante.local.json` (fora do git).
+- **Por indicar pelo restaurante:** preços (os pratos entram a 0 Kz e fora de venda), e-mail real do dono, número de mesas, morada, telefone e horário. Nomes e descrições a rever por um falante angolano.
+- **Logótipo do restaurante no POS:** a barra lateral e o ecrã de entrada mostram o logótipo de Definições → Restaurante; sem logótipo, fica o símbolo da marca. Trocar ou remover o logótipo actualiza logo a barra.
+- **Barra lateral:** cabe em ecrãs baixos (portátil, tablet deitado); o logótipo já não encolhe.
+- **Salão:** novo modo **Grelha** com mesas grandes e fáceis de tocar. Abre sozinho quando a planta ficaria pequena demais; a escolha Planta/Grelha fica guardada no aparelho.
+- **Produtos:** filtro **Sem preço**, etiqueta "Sem preço" que leva à ficha, e um prato a 0 Kz já não se põe à venda por engano: o interruptor abre a ficha para indicar o preço.
+- **Testado** no browser (1024x768): painel, salão em grelha, produtos e o interruptor de um prato sem preço. Typecheck do POS sem erros.
+
+
 ### Vistoria de segurança, robots.txt e SEO (15/12/2026, sem commit)
 - **Já estava bem:**
   - SQL injection: todas as queries usam parâmetros, sem concatenar texto do utilizador;

@@ -32,9 +32,10 @@ button:disabled { cursor: not-allowed; opacity: 0.5; }
 
 /* ---------- Estrutura ---------- */
 .shell { display: flex; height: 100vh; overflow: hidden; }
-.rail { width: 88px; flex-shrink: 0; background: var(--rail); color: var(--rail-text); display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px 0; }
-.rail__brand { width: 44px; height: 44px; border-radius: var(--radius); background: var(--primary); color: var(--on-primary); display: grid; place-items: center; margin-bottom: 14px; }
+.rail { width: 88px; flex-shrink: 0; overflow-y: auto; scrollbar-width: none; background: var(--rail); color: var(--rail-text); display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px 0; }
+.rail__brand { flex-shrink: 0; width: 44px; height: 44px; border-radius: var(--radius); background: var(--primary); color: var(--on-primary); display: grid; place-items: center; margin-bottom: 14px; }
 .rail__item { width: 72px; min-height: 60px; border-radius: var(--radius); border: 0; background: transparent; color: var(--rail-text); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-decoration: none; font-size: 11px; font-weight: 600; }
+@media (max-height: 820px) { .rail { gap: 2px; padding: 12px 0; } .rail__item { min-height: 52px; } .rail__brand { margin-bottom: 8px; } }
 .rail__item:hover:not([aria-disabled='true']) { background: color-mix(in srgb, var(--rail-text) 12%, transparent); }
 .rail__item[aria-current='page'] { background: var(--primary); color: var(--on-primary); }
 .rail__item[aria-disabled='true'] { opacity: 0.45; cursor: default; }
@@ -84,6 +85,13 @@ button:disabled { cursor: not-allowed; opacity: 0.5; }
 .legend { display: flex; gap: 10px; flex-wrap: wrap; }
 .floor { position: relative; flex: 1; min-height: 360px; border-radius: 18px; background: var(--floor); border: 1px solid var(--line); overflow: hidden; }
 .floor__canvas { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
+/* Grelha: mesas grandes e fáceis de tocar, arrumadas pelo número */
+.floor--grid { overflow-y: auto; }
+.floor--grid .floor__canvas { position: static; display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 14px; padding: 18px; }
+.floor--grid .table-tile { position: relative; aspect-ratio: 1; min-height: 110px; }
+.segmented--sm .segmented__btn { padding: 6px 12px; font-size: 13px; }
+.segmented__btn[aria-pressed='true'] { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.legend { flex-wrap: wrap; }
 .table-tile { position: absolute; border: 2px solid currentColor; border-radius: var(--radius); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0; }
 .table-tile[data-shape='ROUND'] { border-radius: 999px; }
 .pending { margin-bottom: 12px; padding: 12px; border-radius: var(--radius); border: 2px solid var(--warn); background: var(--bill-bg); display: flex; flex-direction: column; gap: 6px; }
@@ -155,6 +163,9 @@ button:disabled { cursor: not-allowed; opacity: 0.5; }
 
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); padding: 12px 18px; border-radius: var(--radius); background: var(--text); color: var(--bg); font-weight: 600; box-shadow: 0 8px 24px rgb(0 0 0 / 0.2); z-index: 10; }
 .login__logo { margin: 0 auto; }
+.rail__brand--logo { background: transparent; padding: 0; overflow: hidden; }
+.rail__brand--logo img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.login__logo.rail__brand--logo { width: 88px; height: 88px; }
 .catalog > .alert { margin: 8px 24px 0; }
 .search { width: 160px; }
 .side--wide { width: 420px; }
@@ -610,3 +621,7 @@ button:disabled { cursor: not-allowed; opacity: 0.5; }
 .segmented__btn { white-space: nowrap; }
 .tbl a, .open-tabs a strong { color: var(--text); font-weight: 700; text-decoration: none; }
 .tbl a:hover { color: var(--primary-text); text-decoration: underline; }
+
+/* Produto sem preço: chama a atenção e leva à ficha */
+.price-missing { display: inline-block; padding: 3px 9px; border-radius: 999px; background: var(--soft); color: var(--primary-text); font-size: 12px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.price-missing:hover { text-decoration: underline; }

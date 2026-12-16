@@ -1,21 +1,23 @@
 'use client';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Shell, Toast } from '../../components/Shell';
 import { categoryIcon, Icon, type IconName } from '../../components/icons';
 import { api, canManage, kz, type AdminCategory, type ProductRow } from '../../lib/api';
 import { useSession } from '../../lib/session';
 
-type FilterId = 'all' | 'on' | 'off' | 'nophoto' | 'no3d';
+type FilterId = 'all' | 'on' | 'off' | 'noprice' | 'nophoto' | 'no3d';
 const FILTERS: Array<{ id: FilterId; label: string; test: (p: ProductRow) => boolean }> = [
   { id: 'all', label: 'Todos', test: () => true },
   { id: 'on', label: 'À venda', test: (p) => p.available },
-  { id: 'off', label: 'Esgotados', test: (p) => !p.available },
+  { id: 'off', label: 'Esgotados', test: (p) => !p.available && p.price > 0 },
+  { id: 'noprice', label: 'Sem preço', test: (p) => p.price === 0 },
   { id: 'nophoto', label: 'Sem foto', test: (p) => !p.hasPhoto },
   { id: 'no3d', label: 'Sem 3D', test: (p) => !p.has3d },
 ];
 /** Filtros que podem vir no URL (ex.: alerta do painel). */
-const URL_FILTERS: Record<string, FilterId> = { esgotados: 'off', 'a-venda': 'on', 'sem-foto': 'nophoto', 'sem-3d': 'no3d' };
+const URL_FILTERS: Record<string, FilterId> = { 'sem-preco': 'noprice', esgotados: 'off', 'a-venda': 'on', 'sem-foto': 'nophoto', 'sem-3d': 'no3d' };
 
 function mediaBadges(p: ProductRow): Array<{ label: string; icon: IconName; has: boolean; title: string }> {
   return [
@@ -27,6 +29,7 @@ function mediaBadges(p: ProductRow): Array<{ label: string; icon: IconName; has:
 
 export default function ProdutosPage() {
   const { session, handleError } = useSession();
+  const router = useRouter();
   const [categories, setCategories] = useState<AdminCategory[]>([]);
   const [products, setProducts] = useState<ProductRow[] | null>(null);
   const [cat, setCat] = useState<string>('all');
@@ -70,6 +73,12 @@ export default function ProdutosPage() {
 
   async function toggle(p: ProductRow) {
     const next = !p.available;
+    // Um prato sem preço não se vende: leva à ficha para o indicar
+    if (next && p.price === 0) {
+      flash(`Indique o preço de ${p.name} antes de o pôr à venda.`);
+      router.push(`/produtos/${p.id}`);
+      return;
+    }
     setProducts((list) => list?.map((x) => (x.id === p.id ? { ...x, available: next } : x)) ?? null);
     try {
       await api.setAvailable(p.id, next);
@@ -205,7 +214,7 @@ export default function ProdutosPage() {
                             </div>
                           </th>
                           <td className="muted">{catName.get(p.categoryId)}</td>
-                          <td className="r num"><strong>{kz(p.price)}</strong></td>
+                          <td className="r num">{p.price > 0 ? <strong>{kz(p.price)}</strong> : <Link href={`/produtos/${p.id}`} className="price-missing" title="Indicar o preço">Sem preço</Link>}</td>
                           <td>
                             <div className="mbadges">
                               {mediaBadges(p).map((m) => (
@@ -219,7 +228,7 @@ export default function ProdutosPage() {
                           <td>
                             <button type="button" role="switch" aria-checked={p.available} aria-label={`${p.name} à venda`} className="switch" onClick={() => void toggle(p)}>
                               <span className="switch__track" />
-                              {p.available ? 'À venda' : 'Esgotado'}
+                              {p.available ? 'À venda' : p.price === 0 ? 'Por preço' : 'Esgotado'}
                             </button>
                           </td>
                           <td className="r">

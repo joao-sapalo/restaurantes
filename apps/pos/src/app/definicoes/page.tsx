@@ -88,6 +88,7 @@ export default function RestaurantePage() {
     try {
       await api.uploadLogo(file);
       await load();
+      if (session) await brand.load(session.tenant);
       flash('Logótipo actualizado.');
     } catch (e) {
       setError(handleError(e) || null);
@@ -102,6 +103,7 @@ export default function RestaurantePage() {
     try {
       await api.removeLogo();
       await load();
+      if (session) await brand.load(session.tenant);
       flash('Logótipo removido.');
     } catch (e) {
       setError(handleError(e) || null);

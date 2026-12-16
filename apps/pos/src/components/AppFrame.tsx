@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { api, canManage, clearSession, KDS_URL, subscribe, type Role } from '../lib/api';
 import { useBrand } from '../lib/brand';
 import { useCurrentSession } from '../lib/session';
+import { BrandMark } from './BrandMark';
 import { Icon, type IconName } from './icons';
 
 const CASH: Role[] = ['OWNER', 'MANAGER', 'CASHIER'];
@@ -82,9 +83,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
   return (
     <div className="shell">
       <nav className="rail" aria-label="Navegação principal">
-        <div className="rail__brand" title={brand.brandName}>
-          <Icon d={brand.glyph} size={24} stroke={2} />
-        </div>
+        <BrandMark />
         {NAV.filter((item) => item.show(role)).map((item) => {
           const n = badge(item.key);
           return (

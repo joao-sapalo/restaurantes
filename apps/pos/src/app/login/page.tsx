@@ -3,7 +3,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { api, ApiError, getAdminToken, homeFor, setAdminToken, setSession, type AdminRestaurant, type Session } from '../../lib/api';
 import { useBrand } from '../../lib/brand';
-import { Icon } from '../../components/icons';
+import { BrandMark } from '../../components/BrandMark';
 
 const EMAIL_KEY = 'pos.email';
 
@@ -84,7 +84,7 @@ export default function LoginPage() {
     return (
       <main className="login">
         <div className="login__card">
-          <div className="rail__brand login__logo"><Icon d={brand.glyph} size={24} stroke={2} /></div>
+          <BrandMark className="login__logo" />
           <div>
             <h1 className="topbar__title">Em que restaurante quer entrar?</h1>
             <p className="muted">Entra como administrador, com acesso de dono.</p>
@@ -116,7 +116,7 @@ export default function LoginPage() {
   return (
     <main className="login">
       <form className="login__card login__form" onSubmit={submit}>
-        <div className="rail__brand login__logo"><Icon d={brand.glyph} size={24} stroke={2} /></div>
+        <BrandMark className="login__logo" />
         <div>
           <h1 className="topbar__title">{brand.restaurant || 'Entrar'}</h1>
           <p className="muted">Entre com o seu e-mail e palavra-passe.</p>
