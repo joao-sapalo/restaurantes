@@ -3,14 +3,14 @@
 > Última actualização: 16/12/2026. O Claude actualiza este ficheiro no fim de cada etapa.
 
 **MesaViva** (nome provisório) é um SaaS de gestão de pedidos para restaurantes. O cliente lê o QR da mesa e vê o menu com cada prato em realidade aumentada (o prato "em cima da mesa"), em vídeo ou em foto.
-**Desde 16/12/2026 o sistema serve um só restaurante: o ABT Restaurante** (laranja #F7801E, preto #171717, creme #FFF3DC, Montserrat, logótipo do restaurante). As 9 marcas white-label e os restaurantes de demonstração foram retirados da base e do seed; o código multi-restaurante (RLS, portal) continua lá, sem uso.
+**Desde 16/12/2026 o sistema serve um só restaurante: o ABT Restaurante** (laranja #F7801E, preto #171717, creme #FFF3DC, Montserrat, logótipo do restaurante). As 9 marcas white-label e os restaurantes de demonstração foram retirados da base e do seed; o portal do revendedor foi retirado; o isolamento por restaurante (RLS) continua na API.
 
 **Repositórios** (separados em 12/12/2026 para deploy independente):
 
 | Pasta local | Repositório | Conteúdo |
 |---|---|---|
 | `restaurante/backend/` | https://github.com/joao-sapalo/restaurante-back | API NestJS, Prisma, migrações, seed, infra (Terraform, script da base) |
-| `restaurante/frontend/` | https://github.com/joao-sapalo/restaurantes | apps menu, POS, KDS, portal do revendedor; pacotes partilhados; docs; este ficheiro |
+| `restaurante/frontend/` | https://github.com/joao-sapalo/restaurantes | apps menu, POS, KDS; pacotes partilhados; docs; este ficheiro |
 
 ---
 
@@ -27,7 +27,7 @@
 | Novo menu do cliente + confirmação do pedido pelo empregado | 🟡 Com commit; falta testar a caixa com PIN e a AR num telemóvel |
 | Propostas visuais das 9 marcas (imagens) | ✅ Pasta `propostas-visuais/` pronta |
 | Separação frontend / backend em 2 repositórios | ✅ Feito: builds, testes e arranque verificados |
-| Portal do revendedor: criar e gerir restaurantes, contas, domínios | ✅ Com commit (`eb38141` backend · `d60295a` frontend) |
+| Portal do revendedor | 🗑️ Retirado a 16/12/2026 (só há o ABT Restaurante) |
 | Definições do restaurante no POS: dados, horário, equipa e PINs, mesas e planta, QR | ✅ Com commit (`f0254e7` backend · `19e7d03` frontend) |
 | Definições completas: taxa de serviço, talão impresso, logótipo e aviso "fechado" no menu QR | ✅ Com commit (`15a6067` backend · "Talão impresso" no frontend) |
 | Stock: artigos, receitas, desconto automático, quebras e contagens | ✅ Com commit (`1eb3c36` backend · "Stock" no frontend) |
@@ -38,6 +38,14 @@
 ---
 
 ## O que está feito
+
+### Portal do revendedor retirado (16/12/2026)
+- **Frontend:** saiu a app `apps/portal` (porta 3005).
+- **API:** saíram as rotas `/platform/*` (login do portal, restaurantes, marcas, contas), o serviço que criava restaurantes, o script `pnpm portal:user` e o teste do portal (ficam 57 testes, todos a passar).
+- **O que o portal fazia e passou para a caixa:**
+  - o administrador geral muda a palavra-passe em **Conta** (o botão voltou à barra para ele);
+  - o dono renova o **código da cozinha** em Definições → Equipa (`POST /admin/settings/kitchen-code`; o código aparece uma vez, com confirmação antes).
+- O administrador geral continua a vir do `.env` (`pnpm superadmin`).
 
 ### Só o ABT Restaurante (16/12/2026)
 - **Base de dados:** apagados os restaurantes Sabores da Banda (`demo`), Marisqueira da Ilha e Kianda (com pedidos, contas e ficheiros), as 9 marcas antigas e as contas de teste do portal. Ficam o ABT Restaurante, a marca ABT e o administrador geral do `.env`.
@@ -458,7 +466,6 @@ Decisão (13/12/2026): fazer tudo **menos a facturação AGT**. Pagamento pelo T
   | Menu | 3000 |
   | KDS | 3002 |
   | POS | 3003 |
-  | Portal do revendedor | 3005 |
 
 - **Credenciais de desenvolvimento** (nunca vão para o git):
   - `backend/.env`;

@@ -1,5 +1,5 @@
 /**
- * Cabeçalhos de segurança comuns às apps Next (menu, POS, cozinha, portal).
+ * Cabeçalhos de segurança comuns às apps Next (menu, POS, cozinha).
  * - frame: DENY nos painéis (nunca dentro de outra página: protege contra clickjacking); SAMEORIGIN no menu.
  * - permissions: o que o navegador pode usar. O menu pode precisar da câmara para a realidade aumentada.
  */

@@ -98,8 +98,8 @@ export function AppFrame({ children }: { children: ReactNode }) {
         })}
         <div className="rail__spacer" />
         {!online && <span className="rail__offline" role="status" title="Sem ligação ao servidor. Os ecrãs voltam a actualizar quando a ligação voltar.">Sem ligação</span>}
-        {/* Um só restaurante: o administrador não tem para onde trocar; a palavra-passe dele muda-se no portal */}
-        {!session.admin && (
+        {/* Todos, incluindo o administrador geral, mudam aqui a sua palavra-passe */}
+        {(
           <Link href="/conta" className="rail__item" aria-current={active === 'conta' ? 'page' : undefined} title={`A minha conta (${session.staff.name})`}>
             <Icon name="user" />
             Conta

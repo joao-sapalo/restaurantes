@@ -38,6 +38,20 @@ export default function EquipaPage() {
   const [confirmReset, setConfirmReset] = useState<StaffMember | null>(null);
   const [editing, setEditing] = useState<{ id: string; name: string; email: string; role: Role } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [kitchen, setKitchen] = useState<{ confirm: boolean; code: string | null }>({ confirm: false, code: null });
+
+  async function renewKitchen() {
+    setBusy(true);
+    try {
+      const r = await api.renewKitchenCode();
+      setKitchen({ confirm: false, code: r.kitchenCode });
+    } catch (e) {
+      setKitchen({ confirm: false, code: null });
+      setError(handleError(e) || null);
+    } finally {
+      setBusy(false);
+    }
+  }
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -267,6 +281,26 @@ export default function EquipaPage() {
             </form>
           )}
         </div>
+        {session?.staff.role === 'OWNER' && (
+          <div className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 16 }} aria-labelledby="h-cozinha">
+            <h2 id="h-cozinha">Código da cozinha</h2>
+            <span className="muted" style={{ fontSize: 13 }}>Serve para abrir o ecrã da cozinha sem e-mail. Renovar faz o código antigo deixar logo de funcionar nos ecrãs já abertos.</span>
+            {kitchen.code ? (
+              <>
+                <strong className="num" style={{ fontSize: 24, letterSpacing: 2 }} aria-live="polite">{kitchen.code}</strong>
+                <span className="muted" style={{ fontSize: 12 }}>Aparece só agora. Anote-o e entregue-o à cozinha.</span>
+                <button type="button" className="btn" onClick={() => setKitchen({ confirm: false, code: null })}>Já anotei</button>
+              </>
+            ) : kitchen.confirm ? (
+              <>
+                <button type="button" className="btn btn--primary" disabled={busy} onClick={() => void renewKitchen()}>Sim, gerar um código novo</button>
+                <button type="button" className="btn" onClick={() => setKitchen({ confirm: false, code: null })}>Cancelar</button>
+              </>
+            ) : (
+              <button type="button" className="btn" onClick={() => setKitchen({ confirm: true, code: null })}>Gerar código novo</button>
+            )}
+          </div>
+        )}
       </aside>
       <Toast message={toast} />
     </SettingsFrame>

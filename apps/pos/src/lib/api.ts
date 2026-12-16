@@ -295,6 +295,7 @@ export const api = {
     call<{ staff: { id: string; name: string; email: string; role: Role }; password: string }>('/admin/settings/staff', { method: 'POST', body: JSON.stringify({ name, email, role }) }),
   patchStaff: (id: string, p: { name?: string; email?: string; role?: Role; active?: boolean }) =>
     call<{ staff: { id: string; name: string; email: string | null; role: Role; active: boolean }; password: string | null }>(`/admin/settings/staff/${id}`, { method: 'PATCH', body: JSON.stringify(p) }),
+  renewKitchenCode: () => call<{ kitchenCode: string }>('/admin/settings/kitchen-code', { method: 'POST' }),
   resetStaffPassword: (id: string) => call<{ password: string }>(`/admin/settings/staff/${id}/password`, { method: 'POST' }),
   adminTables: () => call<AdminTable[]>('/admin/tables'),
   createTable: (t: TableInput & { zone: string }) => call<AdminTable>('/admin/tables', { method: 'POST', body: JSON.stringify(t) }),
