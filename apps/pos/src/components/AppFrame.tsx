@@ -3,7 +3,6 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { api, canManage, clearSession, KDS_URL, subscribe, type Role } from '../lib/api';
-import { useBrand } from '../lib/brand';
 import { useCurrentSession } from '../lib/session';
 import { BrandMark } from './BrandMark';
 import { Icon, type IconName } from './icons';
@@ -38,7 +37,6 @@ export function AppFrame({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const session = useCurrentSession();
-  const brand = useBrand();
   const bare = pathname === '/' || BARE.some((p) => pathname.startsWith(p));
   const role = session?.staff.role;
   const manager = !!role && canManage(role);
@@ -100,12 +98,8 @@ export function AppFrame({ children }: { children: ReactNode }) {
         })}
         <div className="rail__spacer" />
         {!online && <span className="rail__offline" role="status" title="Sem ligação ao servidor. Os ecrãs voltam a actualizar quando a ligação voltar.">Sem ligação</span>}
-        {session.admin ? (
-          <Link href="/login?trocar=1" className="rail__item" title={`Administrador em ${brand.restaurant || session.tenant}`}>
-            <Icon name="swap" />
-            Trocar
-          </Link>
-        ) : (
+        {/* Um só restaurante: o administrador não tem para onde trocar; a palavra-passe dele muda-se no portal */}
+        {!session.admin && (
           <Link href="/conta" className="rail__item" aria-current={active === 'conta' ? 'page' : undefined} title={`A minha conta (${session.staff.name})`}>
             <Icon name="user" />
             Conta

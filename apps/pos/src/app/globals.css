@@ -3,10 +3,11 @@
  * que o BrandProvider preenche com os tokens da marca white-label.
  */
 :root {
-  --font: system-ui, sans-serif;
-  --primary: #c2410c; --primary-text: #9a3412; --on-primary: #fff;
-  --bg: #faf7f2; --surface: #fff; --floor: #f3eee6; --text: #1c1917; --muted: #57534e; --line: #e7e0d6; --soft: #ffedd5;
-  --rail: #1c1917; --rail-text: #e7e5e4; --radius: 10px;
+  /* ABT Restaurante: laranja #F7801E, preto #171717, creme #FFF3DC, Montserrat (a marca carregada da API repete estes valores) */
+  --font: Montserrat, system-ui, sans-serif;
+  --primary: #f7801e; --primary-text: #a8520b; --on-primary: #171717;
+  --bg: #fff8ee; --surface: #fff; --floor: #fbeedb; --text: #171717; --muted: #5e554c; --line: #eadbc4; --soft: #ffe7cc;
+  --rail: #171717; --rail-text: #fff3dc; --radius: 12px;
   --free-bg: #dcfce7; --free-fg: #166534;
   --busy-bg: #dbeafe; --busy-fg: #1e40af;
   --bill-bg: #fef3c7; --bill-fg: #92400e;
@@ -172,7 +173,7 @@ button:disabled { cursor: not-allowed; opacity: 0.5; }
 .link-btn { align-self: flex-start; text-align: left; }
 
 /* ---------- Gestão: comum ---------- */
-:root { --chart1: var(--primary); --chart2: #3b6fb6; --good: var(--ok); --crit: var(--danger); }
+:root { --chart1: var(--primary); --chart2: #2f6db5; --good: var(--ok); --crit: var(--danger); }
 :root { --grid: color-mix(in srgb, var(--line) 60%, var(--surface)); --axis: color-mix(in srgb, var(--muted) 45%, var(--surface)); --track: color-mix(in srgb, var(--line) 45%, var(--surface)); }
 .page { flex: 1; overflow: auto; padding: 24px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }

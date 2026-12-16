@@ -1,6 +1,6 @@
 'use client';
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import { api, type BrandTokens, type PaymentMethod } from './api';
+import { api, lastTenant, type BrandTokens, type PaymentMethod } from './api';
 
 interface BrandState { restaurant: string; brandName: string; glyph: string; logoUrl: string | null; defaultPayment: PaymentMethod; load(tenant: string): Promise<boolean> }
 const BrandContext = createContext<BrandState | null>(null);
@@ -44,10 +44,8 @@ export function BrandProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    const s = localStorage.getItem('pos.session');
-    // Num aparelho novo não há restaurante: a marca aparece depois de entrar
-    const tenant = s ? JSON.parse(s).tenant : localStorage.getItem('pos.tenant');
-    if (tenant) void load(tenant);
+    // Um só restaurante: a marca e o logótipo aparecem logo no ecrã de entrada, mesmo num aparelho novo
+    void load(lastTenant());
   }, [load]);
 
   return <BrandContext.Provider value={{ ...state, load }}>{children}</BrandContext.Provider>;

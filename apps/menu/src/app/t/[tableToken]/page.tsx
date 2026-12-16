@@ -34,7 +34,7 @@ export default async function TablePage({
   const host = (await headers()).get('host') ?? '';
 
   let tenant: string | null = null;
-  if (isLocal(host)) tenant = r ?? 'demo';
+  if (isLocal(host)) tenant = r ?? (process.env.NEXT_PUBLIC_RESTAURANT ?? 'abt-restaurante');
   else tenant = (await slugForHost(host)) ?? null;
 
   if (!tenant) {

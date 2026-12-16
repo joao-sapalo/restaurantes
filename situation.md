@@ -1,9 +1,9 @@
 # Situação do projecto MesaViva
 
-> Última actualização: 13/12/2026. O Claude actualiza este ficheiro no fim de cada etapa.
+> Última actualização: 16/12/2026. O Claude actualiza este ficheiro no fim de cada etapa.
 
 **MesaViva** (nome provisório) é um SaaS de gestão de pedidos para restaurantes. O cliente lê o QR da mesa e vê o menu com cada prato em realidade aumentada (o prato "em cima da mesa"), em vídeo ou em foto.
-O produto é revendido como **9 marcas white-label**: o mesmo software, com 9 identidades diferentes.
+**Desde 16/12/2026 o sistema serve um só restaurante: o ABT Restaurante** (laranja #F7801E, preto #171717, creme #FFF3DC, Montserrat, logótipo do restaurante). As 9 marcas white-label e os restaurantes de demonstração foram retirados da base e do seed; o código multi-restaurante (RLS, portal) continua lá, sem uso.
 
 **Repositórios** (separados em 12/12/2026 para deploy independente):
 
@@ -32,11 +32,22 @@ O produto é revendido como **9 marcas white-label**: o mesmo software, com 9 id
 | Definições completas: taxa de serviço, talão impresso, logótipo e aviso "fechado" no menu QR | ✅ Com commit (`15a6067` backend · "Talão impresso" no frontend) |
 | Stock: artigos, receitas, desconto automático, quebras e contagens | ✅ Com commit (`1eb3c36` backend · "Stock" no frontend) |
 | Montra imersiva: página de apresentação 3D do restaurante, com editor no POS | ✅ Com commit (`31b115d` backend · "Montra imersiva" no frontend) |
+| Só o ABT Restaurante: seed, tema, logótipo e ementa com as fotos do convite | ✅ 16/12/2026 |
 | Facturação AGT, relatórios, app do empregado | ⏳ Por fazer |
 
 ---
 
 ## O que está feito
+
+### Só o ABT Restaurante (16/12/2026)
+- **Base de dados:** apagados os restaurantes Sabores da Banda (`demo`), Marisqueira da Ilha e Kianda (com pedidos, contas e ficheiros), as 9 marcas antigas e as contas de teste do portal. Ficam o ABT Restaurante, a marca ABT e o administrador geral do `.env`.
+- **Seed (`pnpm db:seed`):** cria só o ABT Restaurante: marca, logótipo, 10 mesas de teste, 3 contas de teste (gerente, caixa, empregado de mesa, em `.staff-logins.local.json`) e a ementa com **19 pratos e fotos** em 5 categorias: Da terra, Grelhados, Para todos, Mesa de Natal e Mesa de Ano Novo (fotos do convite, em `backend/prisma/abt/`). Pode repetir-se: só cria o que falta e não toca no que o restaurante alterou. O histórico de vendas fictício (`db:seed:history`) e o script `pnpm abt` saíram.
+- **Restaurante por defeito:** API, caixa, cozinha e menu usam `abt-restaurante` (pode mudar-se com `NEXT_PUBLIC_RESTAURANT`).
+- **Tema ABT:** caixa e cozinha com as cores da casa e Montserrat logo ao abrir, logótipo no ecrã de entrada (mesmo num aparelho novo), na barra lateral, no cabeçalho da cozinha e como ícone do separador. Títulos "ABT Restaurante" e "Cozinha · ABT Restaurante".
+- **Entrada mais curta:** o administrador entra directamente (sem escolher restaurante) na caixa e na cozinha; o botão "Trocar" saiu da barra; a cozinha já não pede o código do restaurante, só o da cozinha.
+- **Testes:** os testes de integração criam os seus próprios restaurantes e marcas temporários e apagam-nos; 64 testes passam.
+- **Por indicar pelo restaurante:** preços (19 pratos a 0 Kz e fora de venda), mesas reais, morada, telefone e horário. Nomes e descrições a rever por um falante angolano; confirmar o direito de uso das fotos das festas.
+
 
 ### ABT Restaurante: logótipo, marca e manuseio do POS (16/12/2026)
 - **Restaurante ABT na base local:** `pnpm abt` no backend (com a API a correr) cria a marca **ABT Restaurante** (laranja #F7801E, preto #171717, creme, Montserrat), o restaurante `abt-restaurante` (plano Profissional, 10 mesas de teste), carrega o logótipo e cria 3 categorias e 8 pratos com fotos (ementa do site do restaurante). Pode correr-se de novo sem duplicar. As credenciais do dono ficam em `backend/.abt-restaurante.local.json` (fora do git).

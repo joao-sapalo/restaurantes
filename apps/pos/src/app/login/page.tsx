@@ -51,6 +51,12 @@ export default function LoginPage() {
       setPassword('');
       if (r.kind === 'admin') {
         setAdminToken(r.adminToken);
+        // Com um só restaurante, entra directamente (sem passo de escolha)
+        if (r.restaurants.length === 1) {
+          const e = await api.adminEnter(r.adminToken, r.restaurants[0].slug);
+          go(e.restaurant.slug, e.token, e.staff, true);
+          return;
+        }
         setAdmin({ token: r.adminToken, restaurants: r.restaurants });
       } else {
         go(r.restaurant.slug, r.token, r.staff, false);

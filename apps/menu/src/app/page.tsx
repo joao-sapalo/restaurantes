@@ -84,7 +84,7 @@ export default async function Home({ searchParams }: { searchParams: Search }) {
 function DevIndex() {
   return (
     <main style={{ fontFamily: 'system-ui, sans-serif', padding: 32, maxWidth: 620, lineHeight: 1.5 }}>
-      <h1>MesaViva: ambiente local</h1>
+      <h1>ABT Restaurante: ambiente local</h1>
       <h2>Abrir o menu de uma mesa</h2>
       <p>
         Os links de todas as mesas estão em <code>backend/.qr-links.local.json</code>, criado pelo <code>pnpm db:seed</code>.

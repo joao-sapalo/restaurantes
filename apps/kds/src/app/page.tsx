@@ -29,8 +29,10 @@ function minutesSince(iso: string, now: number) {
 }
 
 // ======================= Entrada =======================
-const input = { width: '100%', boxSizing: 'border-box', padding: 14, fontSize: 18, borderRadius: 8, border: '1px solid #3F3F46', background: '#18181B', color: '#fff' } as const;
-const primary = { padding: 16, fontSize: 18, border: 0, borderRadius: 8, background: '#22C55E', color: '#052E16', fontWeight: 700, cursor: 'pointer' } as const;
+// ABT Restaurante: fundo preto #171717, texto creme #FFF3DC, laranja #F7801E nos botões principais
+const RESTAURANT = process.env.NEXT_PUBLIC_RESTAURANT ?? 'abt-restaurante';
+const input = { width: '100%', boxSizing: 'border-box', padding: 14, fontSize: 18, borderRadius: 10, border: '1px solid #3A3631', background: '#221F1C', color: '#FFF3DC', fontFamily: 'inherit' } as const;
+const primary = { padding: 16, fontSize: 18, border: 0, borderRadius: 10, background: '#F7801E', color: '#171717', fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit' } as const;
 const linkBtn = { border: 0, background: 'transparent', color: '#A1A1AA', textDecoration: 'underline', cursor: 'pointer', fontSize: 15, justifySelf: 'center' } as const;
 
 /** Entrada com e-mail e palavra-passe (cozinha, gerente, dono ou administrador). O código da cozinha fica como alternativa. */
@@ -38,7 +40,7 @@ function LoginScreen({ onPaired }: { onPaired(p: Pairing): void }) {
   const [mode, setMode] = useState<'email' | 'code'>('email');
   const [email, setEmail] = useState(() => (typeof window === 'undefined' ? '' : localStorage.getItem('kds.email') ?? ''));
   const [password, setPassword] = useState('');
-  const [slug, setSlug] = useState('');
+  const slug = RESTAURANT;
   const [code, setCode] = useState('');
   const [admin, setAdmin] = useState<{ token: string; restaurants: AdminRestaurant[] } | null>(null);
   const [error, setError] = useState<string>();
@@ -63,7 +65,9 @@ function LoginScreen({ onPaired }: { onPaired(p: Pairing): void }) {
       const r = await login(email.trim(), password);
       localStorage.setItem('kds.email', email.trim().toLowerCase());
       setPassword('');
-      if (r.kind === 'admin') setAdmin({ token: r.adminToken, restaurants: r.restaurants });
+      // Com um só restaurante, o administrador entra directamente
+      if (r.kind === 'admin' && r.restaurants.length === 1) onPaired(await enterAsAdmin(r.adminToken, r.restaurants[0].slug));
+      else if (r.kind === 'admin') setAdmin({ token: r.adminToken, restaurants: r.restaurants });
       else onPaired(await enterAsStaff(r));
     });
   };
@@ -74,7 +78,10 @@ function LoginScreen({ onPaired }: { onPaired(p: Pairing): void }) {
 
   const shell = (children: React.ReactNode) => (
     <main style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 24 }}>
-      <div style={{ width: '100%', maxWidth: 400, display: 'grid', gap: 14 }}>{children}</div>
+      <div style={{ width: '100%', maxWidth: 400, display: 'grid', gap: 14 }}>
+        <img src="/abt-logo.png" alt="ABT Restaurante" width={96} height={96} style={{ justifySelf: 'center', borderRadius: 20 }} />
+        {children}
+      </div>
     </main>
   );
   const err = error && <p role="alert" style={{ margin: 0, color: '#F87171' }}>{error}</p>;
@@ -102,7 +109,6 @@ function LoginScreen({ onPaired }: { onPaired(p: Pairing): void }) {
       <form onSubmit={submitCode} style={{ display: 'grid', gap: 14 }}>
         <h1 style={{ margin: 0 }}>Entrar com o código da cozinha</h1>
         <p style={{ margin: 0, color: '#A1A1AA' }}>O código do restaurante e o código da cozinha estão na folha de entrega do restaurante.</p>
-        <label>Restaurante<input style={input} value={slug} onChange={(e) => setSlug(e.target.value)} placeholder="ex.: demo" required autoFocus /></label>
         <label>Código da cozinha<input style={{ ...input, letterSpacing: 2, textTransform: 'uppercase' }} value={code} onChange={(e) => setCode(e.target.value)} placeholder="XXXX-XXXX-XXXX" required autoComplete="off" /></label>
         {err}
         <button disabled={busy} style={primary}>{busy ? 'A verificar…' : 'Iniciar turno'}</button>
@@ -197,7 +203,8 @@ function Board({ pairing, onUnpair }: { pairing: Pairing; onUnpair(): void }) {
 
   return (
     <main style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
-      <header style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12, padding: '12px 20px', borderBottom: '1px solid #27272A' }}>
+      <header style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12, padding: '12px 20px', borderBottom: '3px solid #F7801E' }}>
+        <img src="/abt-logo.png" alt="" width={40} height={40} style={{ borderRadius: 10 }} />
         <strong style={{ fontSize: 20 }}>{pairing.restaurant}</strong>
         {pairing.who && <span style={{ color: '#A1A1AA', fontSize: 14 }}>{pairing.who}</span>}
         <span role="status" style={{ display: 'flex', alignItems: 'center', gap: 6, color: offline ? '#F87171' : '#86EFAC', fontSize: 14 }}>
@@ -224,7 +231,7 @@ function Board({ pairing, onUnpair }: { pairing: Pairing; onUnpair(): void }) {
         {COLUMNS.map((col) => {
           const list = orders.filter((o) => o.status === col.status);
           return (
-            <div key={col.status} aria-label={col.title} style={{ background: '#18181B', borderRadius: 12, padding: 12, display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0 }}>
+            <div key={col.status} aria-label={col.title} style={{ background: '#221F1C', borderRadius: 12, padding: 12, display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0 }}>
               <h2 style={{ margin: 0, fontSize: 18, display: 'flex', justifyContent: 'space-between', borderBottom: `3px solid ${col.color}`, paddingBottom: 8 }}>
                 {col.title} <span style={{ color: '#A1A1AA' }}>{list.length}</span>
               </h2>
@@ -234,7 +241,7 @@ function Board({ pairing, onUnpair }: { pairing: Pairing; onUnpair(): void }) {
                 const late = mins >= 20 ? '#EF4444' : mins >= 10 ? '#F59E0B' : '#A1A1AA';
                 const isFresh = fresh.has(o.id);
                 return (
-                  <article key={o.id} style={{ background: '#27272A', borderRadius: 10, padding: 14, outline: isFresh ? `3px solid ${col.color}` : 'none', animation: isFresh ? 'kdsPulse 1s ease-in-out 3' : undefined }}>
+                  <article key={o.id} style={{ background: '#2E2A26', borderRadius: 10, padding: 14, outline: isFresh ? `3px solid ${col.color}` : 'none', animation: isFresh ? 'kdsPulse 1s ease-in-out 3' : undefined }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
                       <strong style={{ fontSize: 22 }}>{o.table}</strong>
                       <span style={{ color: late, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{mins} min</span>

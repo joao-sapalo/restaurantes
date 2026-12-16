@@ -165,7 +165,9 @@ export function clearSession() {
   sessionStorage.removeItem(ADMIN_KEY);
   window.dispatchEvent(new Event(SESSION_EVENT));
 }
-export function lastTenant(): string { return getSession()?.tenant ?? localStorage.getItem('pos.tenant') ?? 'demo'; }
+/** O sistema serve um só restaurante: o ABT Restaurante. */
+export const RESTAURANT = process.env.NEXT_PUBLIC_RESTAURANT ?? 'abt-restaurante';
+export function lastTenant(): string { return getSession()?.tenant ?? localStorage.getItem('pos.tenant') ?? RESTAURANT; }
 
 /**
  * Token do administrador da plataforma (para trocar de restaurante sem voltar a escrever a palavra-passe).
@@ -178,7 +180,7 @@ export const setAdminToken = (t: string) => sessionStorage.setItem(ADMIN_KEY, t)
 // ---------- HTTP ----------
 async function call<T>(path: string, init: RequestInit & { tenant?: string; auth?: boolean } = {}): Promise<T> {
   const s = getSession();
-  const tenant = init.tenant ?? s?.tenant ?? 'demo';
+  const tenant = init.tenant ?? s?.tenant ?? RESTAURANT;
   const headers: Record<string, string> = { 'x-tenant': tenant };
   // Com FormData é o browser que define o Content-Type (multipart com boundary).
   if (!(init.body instanceof FormData)) headers['content-type'] = 'application/json';

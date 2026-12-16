@@ -62,7 +62,7 @@ export interface TableSession {
 }
 
 // ---------- configuração ----------
-let config = { apiUrl: 'http://localhost:3001', tenant: 'demo', tableToken: '' };
+let config = { apiUrl: 'http://localhost:3001', tenant: 'abt-restaurante', tableToken: '' };
 let restaurant: Restaurant | undefined;
 export function configureMenu(c: Partial<typeof config>) {
   config = { ...config, ...c };

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import './menu.css';
 
 export const metadata = {
-  title: 'Menu',
+  title: 'ABT Restaurante',
   description: 'Menu digital do restaurante: pratos, fotografias e pedidos à mesa.',
   formatDetection: { telephone: false },
 };
