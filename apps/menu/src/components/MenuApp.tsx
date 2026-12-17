@@ -143,7 +143,7 @@ function TableMenu({ restaurant, tokens }: { restaurant: Restaurant; tokens: Bra
       <MenuScreen
         restaurant={restaurant} tokens={tokens} tableLabel={tableLabel} menu={menu} session={session} waiterCalled={waiterCalled}
         onOpenDish={(d, ar) => go({ name: 'dish', dishId: d.id, ar })} onCart={() => go({ name: 'cart' })} onStatus={() => go({ name: 'status' })}
-        onCallWaiter={onCallWaiter} flash={flash}
+        onCallWaiter={onCallWaiter} onRequestBill={onRequestBill} flash={flash}
       />
     );
   }

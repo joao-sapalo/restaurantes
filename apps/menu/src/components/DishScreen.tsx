@@ -88,17 +88,18 @@ export function DishScreen({ dish, startInAr, onBack, onAdded }: { dish: Dish; s
         )}
       </div>
 
+      <div className="mv-panel">
       <div className="mv-info">
         <div className="mv-info__top">
           <h1 className="mv-h1">{dish.name}</h1>
           <strong className="mv-price num" style={{ fontSize: 18, whiteSpace: 'nowrap' }}>{kz(dish.price)}</strong>
         </div>
         {dish.description && <p className="mv-desc">{dish.description}</p>}
-        <div className="mv-meta">
-          {dish.prepMinutes ? <><span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Icon name="clock" size={15} />cerca de {dish.prepMinutes} min</span><span>·</span></> : null}
-          <span className={dish.allergens.length ? 'mv-allergens' : undefined}>
-            {dish.allergens.length ? `Contém: ${dish.allergens.join(', ')}` : 'Sem alergénios declarados'}
-          </span>
+        <div className="mv-tags">
+          {dish.prepMinutes ? <span className="mv-tag"><Icon name="clock" size={14} />Cerca de {dish.prepMinutes} min</span> : null}
+          {dish.allergens.length
+            ? <span className="mv-tag mv-tag--warn"><Icon name="info" size={14} />Contém: {dish.allergens.join(', ')}</span>
+            : <span className="mv-tag">Sem alergénios declarados</span>}
         </div>
       </div>
 
@@ -130,6 +131,7 @@ export function DishScreen({ dish, startInAr, onBack, onAdded }: { dish: Dish; s
         Pedido especial
         <textarea rows={2} maxLength={120} placeholder="Ex.: sem picante, molho à parte" value={note} onChange={(e) => setNote(e.target.value)} />
       </label>
+      </div>
 
       <div className="mv-dock mv-dock--solid">
         <div className="mv-dock__inner">

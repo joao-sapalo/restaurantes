@@ -39,6 +39,22 @@
 
 ## O que está feito
 
+### Menu do cliente com novo design (17/12/2026, sem commit)
+- **Design aprovado:** três ecrãs com as cores e a letra da marca (laranja, creme e Montserrat).
+- **Início:**
+  - capa com a fotografia do primeiro prato, o logótipo, a mesa e "Bem-vindo ao …";
+  - botões **Chamar o garçon** e **Pedidos · N** / **Pedir a conta** / **Os meus pedidos**;
+  - pesquisa e categorias em separadores sublinhados, presos no topo;
+  - **Sugestões da casa**: até 6 pratos à venda e com fotografia, os que têm 3D primeiro;
+  - cartões dos pratos com o botão **+** redondo, "Escolher" ou "Esgotado";
+  - barra escura **Ver pedido**.
+- **Ficha do prato:** fotografia maior, painel de cantos redondos por cima, etiquetas de tempo e alergénios, e opções em cartões.
+- **Pedido:** linhas com miniatura num cartão e botão escuro **Enviar pedido · total**.
+- **Estado:** cabeçalho escuro e linha de progresso horizontal (Enviado → Confirmado → Na cozinha → Pronto → Servido).
+- **Ficheiros:** `MenuScreen.tsx`, `DishScreen.tsx`, `CartScreen.tsx`, `StatusScreen.tsx`, `MenuApp.tsx`, `icons.tsx` e `menu.css`.
+- **Testado** no Edge com 390×844, sem erros. Os preços e o pedido "na cozinha" foram simulados só no navegador.
+- **Atenção:** no ABT todos os pratos estão a 0 Kz, por isso aparecem esgotados e as sugestões não se mostram. É preciso pôr os preços no POS.
+
 ### Portal do revendedor retirado (16/12/2026)
 - **Frontend:** saiu a app `apps/portal` (porta 3005).
 - **API:** saíram as rotas `/platform/*` (login do portal, restaurantes, marcas, contas), o serviço que criava restaurantes, o script `pnpm portal:user` e o teste do portal (ficam 57 testes, todos a passar).

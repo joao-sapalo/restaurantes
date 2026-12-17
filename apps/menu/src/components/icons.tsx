@@ -14,6 +14,10 @@ const PATHS = {
   video: 'M4 6h12v12H4zM16 10l4-2v8l-4-2',
   photo: 'M4 6h16v12H4zM8 14l3-3 3 3 2-2 2 2',
   close: 'M6 6l12 12M18 6 6 18',
+  plus: 'M12 5v14M5 12h14',
+  receipt: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
+  list: 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01',
+  flame: 'M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-7 1.5 1 2.5 2.5 3-3Z',
 } as const;
 export type IconName = keyof typeof PATHS;
 

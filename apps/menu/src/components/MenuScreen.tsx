@@ -23,6 +23,7 @@ interface Props {
   onCart: () => void;
   onStatus: () => void;
   onCallWaiter: () => void;
+  onRequestBill: () => void;
   flash: (msg: string) => void;
 }
 
@@ -31,7 +32,7 @@ function showcaseHref(slug: string) {
   return isLocal(window.location.host) ? `/?r=${encodeURIComponent(slug)}` : '/';
 }
 
-export function MenuScreen({ restaurant, tokens, tableLabel, menu, session, waiterCalled, onOpenDish, onCart, onStatus, onCallWaiter, flash }: Props) {
+export function MenuScreen({ restaurant, tokens, tableLabel, menu, session, waiterCalled, onOpenDish, onCart, onStatus, onCallWaiter, onRequestBill, flash }: Props) {
   const cart = useCart();
   const [catId, setCatId] = useState<string | null>(null);
   const [query, setQuery] = useState('');
@@ -41,18 +42,28 @@ export function MenuScreen({ restaurant, tokens, tableLabel, menu, session, wait
   const cats = menu.categories;
   const active = cats.find((c) => c.id === catId) ?? cats[0];
   const q = norm(query);
+  const allDishes = useMemo(() => cats.flatMap((c) => c.dishes), [cats]);
   const allergenList = useMemo(() => {
-    const extra = cats.flatMap((c) => c.dishes.flatMap((d) => d.allergens.map(norm))).filter((a) => !ALLERGENS.includes(a));
+    const extra = allDishes.flatMap((d) => d.allergens.map(norm)).filter((a) => !ALLERGENS.includes(a));
     return [...ALLERGENS, ...new Set(extra)];
-  }, [cats]);
+  }, [allDishes]);
 
-  const visible = q
-    ? cats.flatMap((c) => c.dishes).filter((d) => norm(d.name).includes(q) || norm(d.description).includes(q))
-    : active?.dishes ?? [];
-  const shown = visible.filter((d) => !d.allergens.some((a) => avoid.includes(norm(a))));
+  const safe = (d: Dish) => !d.allergens.some((a) => avoid.includes(norm(a)));
+  const visible = q ? allDishes.filter((d) => norm(d.name).includes(q) || norm(d.description).includes(q)) : active?.dishes ?? [];
+  const shown = visible.filter(safe);
   const hidden = visible.length - shown.length;
   const feature = !q ? shown.find((d) => d.available && d.media.modelGlbUrl) : undefined;
+  // Sugestões da casa: pratos à venda e com fotografia (os que têm 3D primeiro), de todas as categorias
+  const picks = useMemo(
+    () => allDishes.filter((d) => d.available && d.media.imageUrl && safe(d)).sort((a, b) => Number(!!b.media.modelGlbUrl) - Number(!!a.media.modelGlbUrl)).slice(0, 6),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [allDishes, avoid],
+  );
+  // Capa: a fotografia do primeiro prato que a tiver
+  const cover = allDishes.find((d) => d.media.imageUrl)?.media.imageUrl;
   const activeOrders = (session?.orders ?? []).filter((o) => o.status !== 'SERVED' && o.status !== 'CANCELLED').length;
+  const billRequested = Boolean(session?.tab?.billRequestedAt);
+  const canAskBill = Boolean(session?.tab && session.tab.total > 0) && !billRequested;
 
   function quickAdd(d: Dish) {
     if (!d.available) return;
@@ -63,21 +74,38 @@ export function MenuScreen({ restaurant, tokens, tableLabel, menu, session, wait
 
   return (
     <div className="mv-page">
-      <header className="mv-head">
-        {restaurant.logoUrl
-          ? <img className="mv-logo mv-logo--img" src={restaurant.logoUrl} alt="" />
-          : <span className="mv-logo"><Icon path={tokens.glyph} size={22} stroke={2.2} /></span>}
-        <div className="mv-head__text">
-          <h1 className="mv-head__title">{restaurant.name}</h1>
-          <span className="mv-head__sub">
-            {tableLabel}
-            {restaurant.showcase ? <> · <a className="mv-head__link" href={showcaseHref(restaurant.slug)}>Conhecer o restaurante</a></> : null}
-          </span>
+      <header className="mv-hero">
+        {cover && <img className="mv-hero__img" src={cover} alt="" />}
+        <div className="mv-hero__shade" />
+        <div className="mv-hero__top">
+          {restaurant.logoUrl
+            ? <img className="mv-hero__logo mv-hero__logo--img" src={restaurant.logoUrl} alt="" />
+            : <span className="mv-hero__logo"><Icon path={tokens.glyph} size={22} stroke={2.2} /></span>}
+          {tableLabel && <span className="mv-hero__table">{tableLabel}</span>}
         </div>
-        <button type="button" className="mv-pill" onClick={onCallWaiter} aria-pressed={waiterCalled} aria-label={waiterCalled ? 'Garçon a caminho' : 'Chamar o garçon'}>
-          <Icon name="bell" /> {waiterCalled ? 'A caminho' : 'Chamar o garçon'}
-        </button>
+        <div className="mv-hero__text">
+          <span className="mv-hero__kicker">Bem-vindo ao</span>
+          <h1 className="mv-hero__title">{restaurant.name}</h1>
+          {restaurant.showcase && <a className="mv-hero__link" href={showcaseHref(restaurant.slug)}>Conhecer o restaurante</a>}
+        </div>
       </header>
+
+      <div className="mv-actions">
+        <button type="button" className="mv-action mv-action--dark" onClick={onCallWaiter} aria-pressed={waiterCalled}>
+          <Icon name="bell" /> {waiterCalled ? 'Garçon a caminho' : 'Chamar o garçon'}
+        </button>
+        {/* Pedidos a decorrer: acompanhar (a conta pede-se nesse ecrã); senão, pedir a conta ou ver os pedidos */}
+        {!activeOrders && (canAskBill || billRequested) ? (
+          <button type="button" className="mv-action" onClick={() => { if (canAskBill) onRequestBill(); }} aria-disabled={!canAskBill}>
+            <Icon name="receipt" /> {billRequested ? 'Conta pedida' : 'Pedir a conta'}
+          </button>
+        ) : (
+          <button type="button" className="mv-action" onClick={onStatus}>
+            <Icon name="list" /> {activeOrders ? `Pedidos · ${activeOrders}` : 'Os meus pedidos'}
+          </button>
+        )}
+      </div>
+
       {restaurant.orderingOpen === false && (
         <div className="mv-closed" role="status">
           <Icon name="info" />
@@ -85,24 +113,48 @@ export function MenuScreen({ restaurant, tokens, tableLabel, menu, session, wait
         </div>
       )}
 
-      <div className="mv-tools">
-        <label className="mv-search">
-          <Icon name="search" />
-          <span className="sr-only">Procurar no menu</span>
-          <input type="search" placeholder="Procurar no menu" value={query} onChange={(e) => setQuery(e.target.value)} />
-        </label>
-        <button type="button" className="mv-filter" data-on={avoid.length > 0} onClick={() => setSheet(true)} aria-expanded={sheet}>
-          <Icon name="filter" /> {avoid.length ? `Alergénios · ${avoid.length}` : 'Alergénios'}
-        </button>
+      <div className="mv-sticky">
+        <div className="mv-tools">
+          <label className="mv-search">
+            <Icon name="search" />
+            <span className="sr-only">Procurar no menu</span>
+            <input type="search" placeholder="Procurar no menu" value={query} onChange={(e) => setQuery(e.target.value)} />
+          </label>
+          <button type="button" className="mv-filter" data-on={avoid.length > 0} onClick={() => setSheet(true)} aria-expanded={sheet} aria-label={avoid.length ? `Alergénios: ${avoid.length} escondidos` : 'Filtrar alergénios'}>
+            <Icon name="filter" /><span className="mv-filter__text">{avoid.length ? `Alergénios · ${avoid.length}` : 'Alergénios'}</span>
+          </button>
+        </div>
+        <nav aria-label="Categorias" className="mv-tabsbar mv-scroll-x">
+          {cats.map((c) => (
+            <button key={c.id} type="button" className="mv-cat" aria-pressed={!q && c.id === active?.id} onClick={() => { setCatId(c.id); setQuery(''); }}>
+              {c.name}
+            </button>
+          ))}
+        </nav>
       </div>
 
-      <nav aria-label="Categorias" className="mv-cats mv-scroll-x">
-        {cats.map((c) => (
-          <button key={c.id} type="button" className="mv-chip" aria-pressed={!q && c.id === active?.id} onClick={() => { setCatId(c.id); setQuery(''); }}>
-            {c.name}
-          </button>
-        ))}
-      </nav>
+      {!q && picks.length > 1 && (
+        <section aria-labelledby="h-sugestoes">
+          <h2 className="mv-h2" id="h-sugestoes">Sugestões da casa</h2>
+          <ul className="mv-picks mv-scroll-x">
+            {picks.map((d) => (
+              <li key={d.id} className="mv-pick">
+                <button type="button" className="mv-pick__img" onClick={() => onOpenDish(d)} aria-label={`Ver ${d.name}`}>
+                  <img src={d.media.imageUrl} alt="" loading="lazy" />
+                  {d.media.modelGlbUrl && <span className="mv-badge"><Icon name="ar" size={12} stroke={2.2} />AR</span>}
+                </button>
+                <div className="mv-pick__body">
+                  <button type="button" className="mv-pick__name" onClick={() => onOpenDish(d)}>{d.name}</button>
+                  <div className="mv-pick__foot">
+                    <strong className="mv-price num">{kz(d.price)}</strong>
+                    <AddButton dish={d} onAdd={() => quickAdd(d)} />
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {feature && (
         <button type="button" className="mv-feature" onClick={() => onOpenDish(feature, true)}>
@@ -157,10 +209,10 @@ export function MenuScreen({ restaurant, tokens, tableLabel, menu, session, wait
       )}
 
       {(cart.count > 0 || activeOrders > 0) && (
-        <div className="mv-dock mv-dock--fade">
+        <div className="mv-dock">
           <div className="mv-dock__inner">
             {cart.count > 0 ? (
-              <button type="button" className="mv-cta mv-cta--split" onClick={onCart}>
+              <button type="button" className="mv-cta mv-cta--dark mv-cta--split" onClick={onCart}>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}><span className="mv-count num">{cart.count}</span>Ver pedido</span>
                 <span className="num">{kz(cart.total)}</span>
               </button>
@@ -176,10 +228,16 @@ export function MenuScreen({ restaurant, tokens, tableLabel, menu, session, wait
   );
 }
 
+/** Botão de adicionar: + redondo, "Escolher" quando há opções obrigatórias, ou "Esgotado". */
+function AddButton({ dish: d, onAdd }: { dish: Dish; onAdd: () => void }) {
+  if (!d.available) return <span className="mv-soldout">Esgotado</span>;
+  if (needsChoice(d)) return <button type="button" className="mv-add mv-add--text" onClick={onAdd}>Escolher</button>;
+  return <button type="button" className="mv-add" onClick={onAdd} aria-label={`Adicionar ${d.name}`}><Icon name="plus" size={18} stroke={2.6} /></button>;
+}
+
 function DishRow({ dish: d, onOpen, onAdd }: { dish: Dish; onOpen: () => void; onAdd: () => void }) {
-  const ok = d.available;
   return (
-    <li className="mv-dish" data-off={!ok}>
+    <li className="mv-dish" data-off={!d.available}>
       <button type="button" className="mv-thumb" onClick={onOpen} aria-label={`Ver ${d.name}`}>
         {d.media.imageUrl ? <img src={d.media.imageUrl} alt="" loading="lazy" /> : <Icon name="plate" size={40} stroke={1.4} />}
         {d.media.modelGlbUrl && <span className="mv-badge"><Icon name="ar" size={12} stroke={2.2} />AR</span>}
@@ -191,9 +249,7 @@ function DishRow({ dish: d, onOpen, onAdd }: { dish: Dish; onOpen: () => void; o
         {d.allergens.length > 0 && <span className="mv-allergens">Contém: {d.allergens.join(', ')}</span>}
         <div className="mv-dish__foot">
           <strong className="mv-price num">{kz(d.price)}</strong>
-          <button type="button" className="mv-add" onClick={onAdd} disabled={!ok} aria-label={ok ? `Adicionar ${d.name}` : `${d.name} esgotado`}>
-            {ok ? (needsChoice(d) ? 'Escolher' : '+ Adicionar') : 'Esgotado'}
-          </button>
+          <AddButton dish={d} onAdd={onAdd} />
         </div>
       </div>
     </li>

@@ -39,6 +39,9 @@ export function CartScreen({ restaurant, tableLabel, onBack, onMenu, onSent }: {
       <ul className="mv-lines">
         {cart.items.map((l) => (
           <li key={l.key} className="mv-line">
+            <span className="mv-line__img">
+              {l.dish.media.imageUrl ? <img src={l.dish.media.imageUrl} alt="" /> : <Icon name="plate" size={26} stroke={1.5} />}
+            </span>
             <div className="mv-line__body">
               <strong style={{ fontSize: 16 }}>{l.dish.name}</strong>
               {l.options.length > 0 && <span className="mv-line__opts">{l.options.map((o) => o.label).join(' · ')}</span>}
@@ -76,8 +79,8 @@ export function CartScreen({ restaurant, tableLabel, onBack, onMenu, onSent }: {
 
       <div className="mv-dock mv-dock--solid">
         <div className="mv-dock__inner">
-          <button type="button" className="mv-cta" onClick={send} aria-disabled={empty || sending || closed}>
-            {sending ? 'A enviar…' : closed ? 'Fechado agora · não aceita pedidos' : empty ? 'Adicione pratos ao pedido' : `Enviar pedido · ${kz(cart.total)}`}
+          <button type="button" className={`mv-cta mv-cta--dark${empty || sending || closed ? '' : ' mv-cta--split'}`} onClick={send} aria-disabled={empty || sending || closed}>
+            {sending ? 'A enviar…' : closed ? 'Fechado agora · não aceita pedidos' : empty ? 'Adicione pratos ao pedido' : <><span>Enviar pedido</span><span className="num">{kz(cart.total)}</span></>}
           </button>
         </div>
       </div>

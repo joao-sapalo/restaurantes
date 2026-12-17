@@ -4,9 +4,9 @@ import { Icon } from './icons';
 
 const STEPS: Array<{ label: string; reached: OrderStatus[] }> = [
   { label: 'Enviado', reached: ['PENDING_CONFIRMATION', 'CONFIRMED', 'IN_PREPARATION', 'READY', 'SERVED'] },
-  { label: 'Confirmado pelo garçon', reached: ['CONFIRMED', 'IN_PREPARATION', 'READY', 'SERVED'] },
+  { label: 'Confirmado', reached: ['CONFIRMED', 'IN_PREPARATION', 'READY', 'SERVED'] },
   { label: 'Na cozinha', reached: ['IN_PREPARATION', 'READY', 'SERVED'] },
-  { label: 'Pronto a servir', reached: ['READY', 'SERVED'] },
+  { label: 'Pronto', reached: ['READY', 'SERVED'] },
   { label: 'Servido', reached: ['SERVED'] },
 ];
 const HEADLINE: Record<OrderStatus, [string, string]> = {
@@ -66,20 +66,15 @@ export function StatusScreen({ session, tableLabel, waiterCalled, onMenu, onCall
             <span className="mv-status__sub">{HEADLINE[latest.status][1]}</span>
           </header>
           {latest.status !== 'CANCELLED' && (
-            <ol className="mv-steps" aria-label="Estado do pedido">
+            <ol className="mv-track" aria-label="Estado do pedido">
               {STEPS.map((s, i) => {
                 const done = s.reached.includes(latest.status);
                 const current = !done && (i === 0 || STEPS[i - 1].reached.includes(latest.status));
                 return (
-                  <li key={s.label} className="mv-step" data-state={done ? 'done' : current ? 'current' : 'next'} aria-current={current ? 'step' : undefined}>
-                    <div className="mv-step__rail">
-                      <span className="mv-step__dot">{done && <Icon name="check" size={14} stroke={3} />}</span>
-                      <span className="mv-step__bar" />
-                    </div>
-                    <div className="mv-step__text">
-                      <span className="mv-step__label">{s.label}</span>
-                      <span className="mv-small">{done ? stepTime(latest, i) || 'feito' : current ? 'agora' : 'a seguir'}</span>
-                    </div>
+                  <li key={s.label} className="mv-track__step" data-state={done ? 'done' : current ? 'current' : 'next'} aria-current={current ? 'step' : undefined}>
+                    <span className="mv-track__dot">{done && <Icon name="check" size={15} stroke={3} />}</span>
+                    <span className="mv-track__label">{s.label}</span>
+                    <span className="mv-track__time">{done ? stepTime(latest, i) : current ? 'agora' : ''}</span>
                   </li>
                 );
               })}
@@ -120,7 +115,7 @@ export function StatusScreen({ session, tableLabel, waiterCalled, onMenu, onCall
 
       <div className="mv-dock mv-dock--solid">
         <div className="mv-dock__inner">
-          <button type="button" className="mv-cta" onClick={onMenu}>Pedir mais</button>
+          <button type="button" className="mv-cta mv-cta--dark" onClick={onMenu}>Pedir mais</button>
           <div className="mv-row">
             <button type="button" className="mv-cta mv-cta--ghost" onClick={onCallWaiter}>{waiterCalled ? 'Garçon a caminho' : 'Chamar o garçon'}</button>
             <button type="button" className="mv-cta mv-cta--ghost" onClick={() => { if (canAskBill) onRequestBill(); }} aria-disabled={!canAskBill}>
