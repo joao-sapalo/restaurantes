@@ -23,3 +23,6 @@ propostas-visuais.zip
 
 # Versão de demonstração do menu (gerada por apps/menu/scripts/build-demo.mjs)
 .demo/
+
+# Compilações para o cPanel (scripts/build-cpanel.mjs)
+.cpanel/

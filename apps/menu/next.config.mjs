@@ -1,4 +1,5 @@
 import { networkInterfaces } from 'node:os';
+import { fileURLToPath } from 'node:url';
 import { securityHeaders } from '../../security-headers.mjs';
 
 /** IPs deste computador na rede local: o menu pode abrir-se num telemóvel no mesmo Wi-Fi (só desenvolvimento). */
@@ -9,6 +10,8 @@ const lanIps = Object.values(networkInterfaces())
 
 /** @type {import('next').NextConfig} */
 export default {
+  // Alojamento com Node (cPanel): pnpm build:cpanel compila uma versão autónoma, com só o necessário para correr
+  ...(process.env.NEXT_STANDALONE ? { output: 'standalone', outputFileTracingRoot: fileURLToPath(new URL('../..', import.meta.url)) } : {}),
   transpilePackages: ['@mesaviva/menu-core', '@mesaviva/ui-primitives'],
   allowedDevOrigins: lanIps,
   poweredByHeader: false,

@@ -39,7 +39,30 @@
 
 ## O que está feito
 
-### Menu do cliente com novo design (17/12/2026, sem commit)
+### Em produção no cPanel (17/12/2026)
+- **Endereços:**
+  - caixa: https://caixa-restaurante.africabuildstech.ao
+  - cozinha: https://cozinha-restaurante.africabuildstech.ao
+  - menu: https://menu.africabuildstech.ao
+  - API: https://api-restaurante.africabuildstech.ao
+- **Alojamento:** cPanel com CloudLinux; Node 22 pelo "Setup Node.js App"; PostgreSQL 13 do cPanel. Entra-se por SSH com chave.
+- **Base de dados:** 14 migrações aplicadas e permissões do papel da API dadas por `deploy/permissoes-app.mjs` (no cPanel os papéis têm prefixo). O seed de produção criou:
+  - o ABT Restaurante com o domínio do menu;
+  - 19 pratos com fotos e 10 mesas;
+  - as contas reais de gerente, caixa e garçon, e o código da cozinha.
+- **Credenciais:**
+  - administrador geral: o que já foi entregue, no `.env` da API;
+  - contas da equipa: em `backend/deploy/producao.local/`, fora do git.
+- **Apps web:** compiladas no computador como versão autónoma do Next (`scripts/build-cpanel.mjs`) e enviadas já prontas. No servidor a instalação é morta por falta de memória.
+- **Problema do Prisma no CloudLinux:** o motor rebentava ("timer has gone away"). Resolve-se com `TOKIO_WORKER_THREADS=2`.
+- **Guia:** `backend/deploy/README.md`.
+- **Falta:**
+  - preços dos pratos (no POS);
+  - cópias de segurança automáticas;
+  - testar o tempo real (cozinha e caixa) através do LiteSpeed;
+  - imprimir os QR novos.
+
+### Menu do cliente com novo design (17/12/2026)
 - **Design aprovado:** três ecrãs com as cores e a letra da marca (laranja, creme e Montserrat).
 - **Início:**
   - capa com a fotografia do primeiro prato, o logótipo, a mesa e "Bem-vindo ao …";
