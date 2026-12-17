@@ -476,3 +476,15 @@ Decisão (13/12/2026): fazer tudo **menos a facturação AGT**. Pagamento pelo T
 - **Fuso horário:** Angola, UTC+1, sem hora de Verão.
 - **Commits:** só quando o utilizador pedir, sempre em nome do joao-sapalo.
 - **Repositórios:** frontend https://github.com/joao-sapalo/restaurantes e backend https://github.com/joao-sapalo/restaurante-back (branch `main` em ambos).
+
+## Menu de demonstração online (17/12/2026)
+
+- **Endereço:** https://menu.africabuildstech.ao (cPanel africabuildstech, pasta `~/menu.africabuildstech.ao`). O convite está em https://convite.africabuildstech.ao.
+- **Sem servidor:** `configureMenu({ demo })` em `menu-core` responde a partir dos dados guardados no site. O pedido avança sozinho (enviado → confirmado → cozinha → pronto → servido) e a chamada do garçon apaga-se ao fim de 1 minuto. Tudo fica só no telemóvel (sessionStorage).
+- **Faixa no topo:** "Demonstração · os pedidos e as chamadas não chegam ao restaurante".
+- **Preços:** enquanto um prato estiver a 0 Kz, a demonstração mostra "A indicar". Nenhum preço é inventado.
+- **Atualizar:** com a API local ligada, em `apps/menu`:
+  1. `node scripts/demo-data.mjs` (copia os pratos e as fotos para `src/demo/data.json` e `public/img/`);
+  2. `pnpm build:demo` (gera `.demo/out/`);
+  3. copiar `.demo/out/` para `~/menu.africabuildstech.ao` por SSH. O `.htaccess` do servidor tem um bloco `# BEGIN ABT` (HTTPS, cache, 404) que não se deve apagar.
+- **Correção:** a linha da pesquisa já não empurra o botão "Alergénios" para fora do ecrã em telemóveis de 375 px.

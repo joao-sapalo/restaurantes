@@ -1,0 +1,360 @@
+{
+  "restaurant": {
+    "slug": "abt-restaurante",
+    "name": "ABT Restaurante",
+    "currency": "AOA",
+    "brand": {
+      "slug": "abt",
+      "name": "ABT Restaurante",
+      "tokens": {
+        "bg": "#FFF8EE",
+        "dark": false,
+        "font": "Montserrat, system-ui, sans-serif",
+        "line": "#EADBC4",
+        "rail": "#171717",
+        "soft": "#FFE7CC",
+        "text": "#171717",
+        "floor": "#FBEEDB",
+        "glyph": "M6 3v5a2 2 0 0 0 2 2v11M8 3v4M4 3v4M18 3c-2 1-3 4-3 7h3v11",
+        "muted": "#5E554C",
+        "chart1": "#F7801E",
+        "chart2": "#2F6DB5",
+        "radius": "12px",
+        "fontUrl": "https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap",
+        "primary": "#F7801E",
+        "surface": "#FFFFFF",
+        "railText": "#FFF3DC",
+        "onPrimary": "#171717",
+        "primaryText": "#A8520B"
+      }
+    },
+    "logoUrl": "/img/1d18fc79-07b2-4126-a51c-b115f2879c5a.png",
+    "orderingOpen": true,
+    "defaultPayment": "CARD_TPA",
+    "showcase": false
+  },
+  "menu": [
+    {
+      "id": "7e51002c-5d9b-43ab-bb5d-ef55df0714bc",
+      "name": "Da terra",
+      "dishes": [
+        {
+          "id": "723f31fb-837e-4b79-b311-7b57a2ea10ba",
+          "name": "Muamba de galinha",
+          "description": "Galinha estufada devagar no molho de óleo de palma, servida com funge, kizaca e jindungo fresco.",
+          "price": 0,
+          "currency": "AOA",
+          "allergens": [],
+          "available": true,
+          "prepMinutes": null,
+          "optionGroups": [],
+          "media": {
+            "imageUrl": "/img/feb95e7e-1df9-4268-9d51-9f7b1cb706c7.webp"
+          }
+        },
+        {
+          "id": "f6f55884-399d-4cd8-9719-c3ed01784513",
+          "name": "Calulu de peixe",
+          "description": "Posta de peixe cozinhada com quiabo, tomate e folhas num caldo dourado de óleo de palma.",
+          "price": 0,
+          "currency": "AOA",
+          "allergens": [
+            "peixe"
+          ],
+          "available": true,
+          "prepMinutes": null,
+          "optionGroups": [],
+          "media": {
+            "imageUrl": "/img/8d655442-ed6c-4a61-83e2-6ef2fbf650b7.webp"
+          }
+        },
+        {
+          "id": "0846f361-2c36-40f5-b008-b7f84552ea97",
+          "name": "Calulu com funge",
+          "description": "O calulu de sempre: peixe, folhas e quiabo num caldo quente, com funge ao lado.",
+          "price": 0,
+          "currency": "AOA",
+          "allergens": [
+            "peixe"
+          ],
+          "available": true,
+          "prepMinutes": null,
+          "optionGroups": [],
+          "media": {
+            "imageUrl": "/img/7ff15122-2f80-418d-ae8e-93a465a998cb.webp"
+          }
+        },
+        {
+          "id": "71a60b48-8667-4107-bce7-389398b70025",
+          "name": "Funge com carne guisada",
+          "description": "Carne guisada em molho espesso, feijão de óleo de palma e couve salteada, com funge.",
+          "price": 0,
+          "currency": "AOA",
+          "allergens": [],
+          "available": true,
+          "prepMinutes": null,
+          "optionGroups": [],
+          "media": {
+            "imageUrl": "/img/63c736ae-3835-467b-9412-6c23eac75f82.webp"
+          }
+        },
+        {
+          "id": "70a2c0d1-7a5c-4cd7-97a9-8709b0d8b50c",
+          "name": "Feijão de óleo de palma com kizaca",
+          "description": "Feijão de óleo de palma, kizaca com carne e funge, tudo no mesmo prato, como em casa.",
+          "price": 0,
+          "currency": "AOA",
+          "allergens": [],
+          "available": true,
+          "prepMinutes": null,
+          "optionGroups": [],
+          "media": {
+            "imageUrl": "/img/b7b7a2eb-34d5-4538-87b8-d8b10c3bb709.webp"
+          }
+        },
+        {
+          "id": "41dd02ea-69d4-4ac7-9086-3935fee3ca4c",
+          "name": "Kizaca com dobrada",
+          "description": "Folhas de mandioca pisadas, cozinhadas com dobrada e jindungo, com mandioca cozida.",
+          "price": 0,
+          "currency": "AOA",
+          "allergens": [],
+          "available": true,
+          "prepMinutes": null,
+          "optionGroups": [],
+          "media": {
+            "imageUrl": "/img/39f4bea2-8024-4834-b399-644174be93d8.webp"
+          }
+        },
+        {
+          "id": "77512e77-532e-4ec5-b21e-487392579600",
+          "name": "Kizaca com funge",
+          "description": "Kizaca com carne, feijão de óleo de palma e funge, como em casa.",
+          "price": 0,
+          "currency": "AOA",
+          "allergens": [],
+          "available": true,
+          "prepMinutes": null,
+          "optionGroups": [],
+          "media": {
+            "imageUrl": "/img/c8f2b8a0-6c09-47b9-bfd5-8dcad054f687.webp"
+          }
+        }
+      ]
+    },
+    {
+      "id": "2822172c-c910-498a-997c-9f5b1c01e5d4",
+      "name": "Grelhados",
+      "dishes": [
+        {
+          "id": "918680fa-7b4f-4a43-ab71-d618e1250f0f",
+          "name": "Peixe grelhado à angolana",
+          "description": "Peixe inteiro na grelha, com feijão de óleo de palma, banana-pão, batata-doce, mandioca e jindungo.",
+          "price": 0,
+          "currency": "AOA",
+          "allergens": [
+            "peixe"
+          ],
+          "available": true,
+          "prepMinutes": null,
+          "optionGroups": [],
+          "media": {
+            "imageUrl": "/img/dde13360-5fc6-436d-a309-1d01186c594f.webp"
+          }
+        },
+        {
+          "id": "77c4828d-c0d8-461e-a75d-20c756ec498a",
+          "name": "Carne salteada",
+          "description": "Tiras de carne salteadas com pimento e cebola, arroz branco e batata frita.",
+          "price": 0,
+          "currency": "AOA",
+          "allergens": [],
+          "available": true,
+          "prepMinutes": null,
+          "optionGroups": [],
+          "media": {
+            "imageUrl": "/img/f99008d9-8218-4647-8384-33dc5c2d695c.webp"
+          }
+        }
+      ]
+    },
+    {
+      "id": "0ea149ad-11af-4910-a1d8-4a5b83f2569a",
+      "name": "Para todos",
+      "dishes": [
+        {
+          "id": "53cd531e-eddb-473e-abcb-375d8e2719c9",
+          "name": "Hambúrguer da casa",
+          "description": "Duplo de carne, queijo, bacon, alface e tomate, com batata frita e o molho da casa.",
+          "price": 0,
+          "currency": "AOA",
+          "allergens": [
+            "glúten",
+            "leite"
+          ],
+          "available": true,
+          "prepMinutes": null,
+          "optionGroups": [],
+          "media": {
+            "imageUrl": "/img/358df277-f9ad-41f2-aa91-1b6d8be22e9a.webp"
+          }
+        }
+      ]
+    },
+    {
+      "id": "f1c634d6-fcba-4fc7-add4-d7b0f1ba3954",
+      "name": "Mesa de Natal",
+      "dishes": [
+        {
+          "id": "87460da5-1898-4c42-8c33-a7f47edd6e79",
+          "name": "Bacalhau da consoada",
+          "description": "Lombos de bacalhau com azeite e alho, o prato da noite de 24 em muitas casas angolanas.",
+          "price": 0,
+          "currency": "AOA",
+          "allergens": [
+            "peixe"
+          ],
+          "available": true,
+          "prepMinutes": null,
+          "optionGroups": [],
+          "media": {
+            "imageUrl": "/img/496e96aa-54e9-471b-8867-bb28c8215499.webp"
+          }
+        },
+        {
+          "id": "55df0e36-21d2-484b-8eef-032614977841",
+          "name": "Peru assado",
+          "description": "Assado inteiro, dourado no forno, para partilhar ao centro da mesa.",
+          "price": 0,
+          "currency": "AOA",
+          "allergens": [],
+          "available": true,
+          "prepMinutes": null,
+          "optionGroups": [],
+          "media": {
+            "imageUrl": "/img/3c262bf6-22db-4a85-8abb-c365a53ef954.webp"
+          }
+        },
+        {
+          "id": "f3385f1b-9dcc-435b-90ff-b052140dac80",
+          "name": "Bacalhau com natas",
+          "description": "Bacalhau desfiado com batata e natas, gratinado no forno.",
+          "price": 0,
+          "currency": "AOA",
+          "allergens": [
+            "peixe",
+            "leite"
+          ],
+          "available": true,
+          "prepMinutes": null,
+          "optionGroups": [],
+          "media": {
+            "imageUrl": "/img/81676ce2-2b57-4795-9894-45b66ac63659.webp"
+          }
+        },
+        {
+          "id": "49a5f130-f666-42d1-9719-8b7ca1260657",
+          "name": "Saltitão",
+          "description": "A salada das festas, fresca e cremosa, que não falta na mesa.",
+          "price": 0,
+          "currency": "AOA",
+          "allergens": [],
+          "available": true,
+          "prepMinutes": null,
+          "optionGroups": [],
+          "media": {
+            "imageUrl": "/img/230fb0f2-040c-442e-ad09-80a48fde210e.webp"
+          }
+        },
+        {
+          "id": "2ada1810-ba30-4e33-baa6-41164b5fb060",
+          "name": "Bolo-rei",
+          "description": "Com frutas cristalizadas e frutos secos, para acabar a consoada.",
+          "price": 0,
+          "currency": "AOA",
+          "allergens": [
+            "glúten",
+            "ovo",
+            "frutos de casca rija"
+          ],
+          "available": true,
+          "prepMinutes": null,
+          "optionGroups": [],
+          "media": {
+            "imageUrl": "/img/ebe6bfef-23be-4d29-a832-2a6991a839db.webp"
+          }
+        }
+      ]
+    },
+    {
+      "id": "e66e348d-0ed9-47d4-a945-ef2f7cfbc53a",
+      "name": "Mesa de Ano Novo",
+      "dishes": [
+        {
+          "id": "e4bf09e7-748a-4fe0-bd47-d5a1224d4455",
+          "name": "Lombo de porco grelhado",
+          "description": "Lombo grelhado e dourado, servido às fatias com batatas e alecrim.",
+          "price": 0,
+          "currency": "AOA",
+          "allergens": [],
+          "available": true,
+          "prepMinutes": null,
+          "optionGroups": [],
+          "media": {
+            "imageUrl": "/img/30821143-4362-4345-a88b-2c451e979593.webp"
+          }
+        },
+        {
+          "id": "663080d5-611e-4b47-9223-5cf35699c83f",
+          "name": "Lasanha de carne",
+          "description": "Camadas de massa, carne e molho, gratinadas no forno.",
+          "price": 0,
+          "currency": "AOA",
+          "allergens": [
+            "glúten",
+            "leite"
+          ],
+          "available": true,
+          "prepMinutes": null,
+          "optionGroups": [],
+          "media": {
+            "imageUrl": "/img/0e170a78-db33-4eb9-aaae-436de70e822f.webp"
+          }
+        },
+        {
+          "id": "010c5ba5-364a-4fc9-b29d-23b7505f4587",
+          "name": "Arroz à grega",
+          "description": "Arroz colorido com legumes e passas, o acompanhamento da última noite do ano.",
+          "price": 0,
+          "currency": "AOA",
+          "allergens": [],
+          "available": true,
+          "prepMinutes": null,
+          "optionGroups": [],
+          "media": {
+            "imageUrl": "/img/2d01eb36-2959-4e37-82af-2986927ae1b5.webp"
+          }
+        },
+        {
+          "id": "993fc1f3-5c87-4679-9ce9-2768b1fbe553",
+          "name": "Pavê de chocolate",
+          "description": "Sobremesa fresca de camadas, com chocolate e morangos, para depois da meia-noite.",
+          "price": 0,
+          "currency": "AOA",
+          "allergens": [
+            "glúten",
+            "leite",
+            "ovo"
+          ],
+          "available": true,
+          "prepMinutes": null,
+          "optionGroups": [],
+          "media": {
+            "imageUrl": "/img/fc103803-7d4c-4eb2-aa34-869e3adda293.webp"
+          }
+        }
+      ]
+    }
+  ],
+  "tableLabel": "Mesa 1"
+}

@@ -31,9 +31,9 @@ button:disabled, [aria-disabled='true'] { cursor: not-allowed; }
 
 /* ---------- pesquisa e filtros ---------- */
 .mv-tools { display: flex; gap: 8px; padding: 14px 16px 6px; }
-.mv-search { flex-grow: 1; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: var(--mv-radius); background: var(--mv-surface); border: 1px solid var(--mv-line); color: var(--mv-muted); }
+.mv-search { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: var(--mv-radius); background: var(--mv-surface); border: 1px solid var(--mv-line); color: var(--mv-muted); }
 .mv-search input { border: 0; outline: 0; background: transparent; color: var(--mv-text); flex-grow: 1; min-width: 0; font-size: 16px; }
-.mv-filter { min-height: 44px; padding: 0 12px; border-radius: var(--mv-radius); border: 1px solid var(--mv-line); background: var(--mv-surface); display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; }
+.mv-filter { flex-shrink: 0; min-height: 44px; padding: 0 12px; border-radius: var(--mv-radius); border: 1px solid var(--mv-line); background: var(--mv-surface); display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; }
 .mv-filter[data-on='true'] { background: var(--mv-soft); color: var(--mv-primary-text); border-color: var(--mv-primary); }
 .mv-cats { padding: 8px 16px; }
 .mv-chip { flex-shrink: 0; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--mv-line); background: var(--mv-surface); font-weight: 700; font-size: 14px; }
@@ -172,3 +172,6 @@ button:disabled, [aria-disabled='true'] { cursor: not-allowed; }
 .mv-logo--img { object-fit: contain; background: var(--mv-surface); border: 1px solid var(--mv-line); padding: 3px; }
 .mv-closed { display: flex; gap: 10px; align-items: flex-start; margin: 12px 16px 0; padding: 12px 14px; border-radius: var(--mv-radius); background: var(--mv-soft); color: var(--mv-text); border: 1px solid var(--mv-line); font-size: 14px; line-height: 1.4; }
 .mv-closed svg { flex-shrink: 0; margin-top: 1px; }
+
+/* Faixa da versão de demonstração (sem servidor) */
+.mv-demo { margin: 0; padding: 7px 16px; background: var(--mv-feature); color: var(--mv-feature-fg); font-size: 12px; font-weight: 600; text-align: center; line-height: 1.35; }

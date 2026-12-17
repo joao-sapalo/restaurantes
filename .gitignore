@@ -20,3 +20,6 @@ propostas-visuais.zip
 .vscode/
 .idea/
 .DS_Store
+
+# Versão de demonstração do menu (gerada por apps/menu/scripts/build-demo.mjs)
+.demo/

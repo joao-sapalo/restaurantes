@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import {
   callWaiter, configureMenu, loadRestaurant, requestBill, useMenu, useTableSession,
-  type BrandTokens, type Dish, type Restaurant,
+  type BrandTokens, type DemoData, type Dish, type Restaurant,
 } from '@mesaviva/menu-core';
 import { clientApiUrl } from '../lib/net';
 import { MenuScreen } from './MenuScreen';
@@ -36,17 +36,17 @@ function brandStyle(t: BrandTokens): CSSProperties {
  * O menu do cliente: o que abre quando se lê o QR da mesa.
  * Ecrãs: menu → prato → pedido → estado. O botão "voltar" do telemóvel funciona entre eles.
  */
-export function MenuApp({ tenant, tableToken }: { tenant: string; tableToken: string }) {
+export function MenuApp({ tenant, tableToken, demo }: { tenant: string; tableToken: string; demo?: DemoData }) {
   const [restaurant, setRestaurant] = useState<Restaurant>();
   const [fatal, setFatal] = useState<string>();
 
   useEffect(() => {
-    configureMenu({ apiUrl: clientApiUrl(), tenant, tableToken });
+    configureMenu({ apiUrl: clientApiUrl(), tenant, tableToken, demo });
     loadRestaurant().then(setRestaurant).catch((e: Error) => setFatal(e.message));
     // O horário pode abrir ou fechar com o menu aberto: confirma a cada minuto
     const id = window.setInterval(() => { loadRestaurant().then(setRestaurant).catch(() => {}); }, 60_000);
     return () => window.clearInterval(id);
-  }, [tenant, tableToken]);
+  }, [tenant, tableToken, demo]);
 
   const tokens = restaurant?.brand?.tokens ?? FALLBACK;
   useEffect(() => {
@@ -63,6 +63,7 @@ export function MenuApp({ tenant, tableToken }: { tenant: string; tableToken: st
   if (!restaurant) return <p className="mv-center">A abrir o menu…</p>;
   return (
     <div className="mv" style={brandStyle(tokens)}>
+      {demo && <p className="mv-demo" role="note">Demonstração · os pedidos e as chamadas não chegam ao restaurante</p>}
       <TableMenu restaurant={restaurant} tokens={tokens} />
     </div>
   );
